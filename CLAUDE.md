@@ -73,7 +73,7 @@ chezmoi add --encrypt path/to/file      # Encrypt
 ├── .chezmoitemplates/      # Reusable includes (log_*)
 ├── .scripts/               # Repository utilities (merge-driver, merge-guard)
 ├── .patches/               # Patches applied to upstream sources at build time (not deployed)
-├── .mise/                  # Lint/format tasks + pre-commit hook entrypoints
+├── .mise/                  # Lint/format tasks + git hook (hk) entrypoints
 ├── qmk/                    # ErgoDox EZ firmware (QMK userspace) — repo-only, built via `mise run qmk:*`
 ├── .chezmoiexternal.yaml   # Externally-fetched assets
 ├── private_dot_config/     # XDG config (hypr, quickshell, zsh, etc.)
@@ -109,7 +109,7 @@ Recovery: `git checkout HEAD~1 && chezmoi apply` reverts to the prior committed 
 
 ### Lint & Format (mise)
 
-`mise` owns every linter/formatter and installs the pre-commit hook (`[tools]` postinstall).
+`mise` owns every linter/formatter and installs the pre-commit hook via hk (`hk.pkl`; `[tools]` postinstall `hk install --mise`).
 
 ```bash
 mise run lint       # sh + yaml + json + lua (+ lua-tmpl) + qml + qml-rules + md + theme-contrast + theme-hex + hypr-lua; silent unless something fails
@@ -123,7 +123,7 @@ mise run chezmoi:orphans -- --all # audit owned dirs (chezmoi unmanaged); exit 1
 
 Scope is deliberately narrow: `lint:md` covers `**/opencode/**` only, `lint:yaml` covers `.chezmoidata/` only. `format:lua` is `*.lua` only — templates are check-only (rendering discards the template actions).
 
-Pre-commit runs staged-file variants: `chezmoi:orphans`, `lint:staged` (shellcheck), `lint:chezmoi-sources` (generator marker-loss vs HEAD + `chezmoi cat` render + gitleaks), `lint:lua-staged`, `lint:json-staged`, `lint:yaml-staged`, then the full `lint`.
+The hk pre-commit hook (`hk.pkl`, steps run in parallel) runs staged-file variants: `chezmoi:orphans`, `lint:staged` (shellcheck), `lint:chezmoi-sources` (generator marker-loss vs HEAD + `chezmoi cat` render + gitleaks), `lint:lua-staged`, `lint:qml-staged`, `lint:json-staged`, `lint:yaml-staged`, plus the full `lint`.
 
 ---
 

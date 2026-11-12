@@ -7,7 +7,7 @@ MISE_TASK_TIMINGS = "0"
 [tools]
 shellcheck = "latest"
 shfmt = "latest"
-pre-commit = { version = "latest", postinstall = "pre-commit install" }
+hk = { version = "latest", postinstall = "hk install --mise" }
 markdownlint-cli2 = "latest"
 prettier = "latest"
 yamllint = "latest"

@@ -1,0 +1,21 @@
+amends "package://github.com/jdx/hk/releases/download/v2.12.0/hk@2.12.0#/Config.pkl"
+
+// Git hook runner (replaced pre-commit). Each step runs one mise task; staged-file
+// selection and template rendering live in .mise/tasks/lint/*-staged.sh.
+// No top-level `steps`: `mise run lint` / `format` stay the canonical manual entry points.
+hooks {
+  ["pre-commit"] {
+    fix = false // lint only, never rewrite (use `mise run verify`)
+    stash = "git" // lint the index, not unstaged worktree edits
+    steps {
+      ["chezmoi-orphans"] { check = "mise run chezmoi:orphans" }
+      ["shellcheck-staged"] { check = "mise run lint:staged" }
+      ["chezmoi-sources"] { check = "mise run lint:chezmoi-sources" }
+      ["lua-staged"] { check = "mise run lint:lua-staged" }
+      ["qml-staged"] { check = "mise run lint:qml-staged" }
+      ["json-staged"] { check = "mise run lint:json-staged" }
+      ["yaml-staged"] { check = "mise run lint:yaml-staged" }
+      ["lint"] { check = "mise run lint" }
+    }
+  }
+}

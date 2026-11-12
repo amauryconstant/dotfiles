@@ -573,7 +573,7 @@ mise run format:qml           # qmlformat --inplace, *.qml only (a template has 
 mise run lint:theme-contrast  # WCAG pairs across all 8 colorsets (part of lint)
 ```
 
-Both are wired into `[tasks.lint]`/`[tasks.format]` and into pre-commit via
+Both are wired into `[tasks.lint]`/`[tasks.format]` and into the hk pre-commit hook via
 `.mise/tasks/lint/qml-staged.sh`.
 
 `mise run lint:qml-rules` (part of `lint`) mechanizes the traps above that qmllint cannot see:

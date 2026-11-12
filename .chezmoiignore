@@ -5,7 +5,7 @@
 .mise/
 .boot/
 .patches/
-.pre-commit-config.yaml
+hk.pkl
 .mcp.json
 .markdownlint-cli2.jsonc
 .markdownlint.jsonc
