@@ -141,6 +141,8 @@ The hk pre-commit hook (`hk.pkl`, steps run in parallel) runs staged-file varian
 | `.patches/` | Patches a `.chezmoiscripts/` build applies to a pinned upstream commit; rationale lives in `_research/` | `egl-wayland2-bounded-frame-wait.patch` |
 | `_ai/` | Vendored upstream sources via `git subtree` — read-only API/code reference (see `_guides/VENDORED_SUBTREES.md`) | `_ai/quickshell/` |
 
+**Maintenance**: `/docs-review [dir|file]` audits these dirs against the repo, refreshes `**Status**:` lines, proposes archives.
+
 **Archives**: each of `_guides/`, `_plans/`, `_research/` has an `archive/` for finished or superseded docs (banner `**Status**: ARCHIVED <date>` names why). They are evidence, not backlogs: do not take work from them or trust their file paths.
 
 **`_ai/` is vendored, not ours**: ignored by chezmoi, linters, and formatters; marked `linguist-vendored`. Never hand-edit, lint, or reformat it — update via `git subtree pull`. See `_guides/VENDORED_SUBTREES.md` for per-subtree remotes + update commands.
