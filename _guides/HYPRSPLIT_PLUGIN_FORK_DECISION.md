@@ -1,5 +1,7 @@
 # hyprsplit Plugin Source: Fork Decision Record
 
+**Status**: Decision record (2026-11-23) — fork consumed as Lua library via `.chezmoiexternal.yaml:25-27`; re-verified live 2026-10-20, re-check after the next Hyprland bump.
+
 Tracks the decision to source the hyprsplit hyprpm plugin from a fork instead of upstream, and when to revisit it.
 
 ## Summary

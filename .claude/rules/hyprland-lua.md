@@ -194,7 +194,7 @@ autostart. `hl.config({})` plus `package.path` is enough to select the Lua provi
 `info: …` and exit 0. So `ok` alone proves the argument shape parsed, never that the dispatcher
 had an effect — confirm the effect in `hyprctl clients -j` / `workspaces -j`. This is how the
 2026-09-01 conversion was validated; the resulting per-dispatcher notes are in
-`_research/HYPRLAND_LUA_AUDIT.md`.
+`_research/archive/HYPRLAND_LUA_AUDIT.md`.
 
 🚨 **`hyprctl monitors` reports `.width`/`.height` in PHYSICAL pixels; window geometry is
 LOGICAL.** Anything computing a window size from a monitor must divide by `.scale` first. Missed,

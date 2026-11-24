@@ -240,7 +240,7 @@ All use `notify-send` for user feedback.
 🚨 **Every `hyprctl dispatch` in this directory takes the Lua form** (`hl.dsp.*`) since the
 2026-09-01 cutover. Lua mode splices the request verbatim into `return hl.dispatch(...)`, so a
 legacy string fails with exit 7 — which buys nothing here, because these scripts all write
-`2>/dev/null || true`. See `_research/HYPRLAND_LUA_AUDIT.md` for the per-dispatcher argument
+`2>/dev/null || true`. See `_research/archive/HYPRLAND_LUA_AUDIT.md` for the per-dispatcher argument
 shapes; they are **not** in the Hyprland stubs, which type every dispatcher as `fun(...)`.
 
 **Keyboard (Kanata)**: `kanata-layer`, `kanata-layer-toggle` — query/switch layers via the kanata daemon (laptop; see `systemd/user/CLAUDE.md`).

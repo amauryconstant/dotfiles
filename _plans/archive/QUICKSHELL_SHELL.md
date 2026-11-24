@@ -1,5 +1,7 @@
 # Quickshell Shell — Integration Plan (ARCHIVED)
 
+**Status**: **ARCHIVED 2026-09-13.** Build closed; record of why the shell was built this way. Stale: Phase 6 (superseded by `_plans/archive/QUICKSHELL_TOOL_RETIREMENT.md`, Wofi row). Truth now: `private_dot_config/quickshell/CLAUDE.md`.
+
 🚨 **This document is FROZEN at 2026-09-03 and is not a roadmap.** It is the record of *why* the
 shell was built the way it was — the phase design, the amendments, and the measurements taken
 along the way. Do not read it for what the shell is now, and do not take a task from it.

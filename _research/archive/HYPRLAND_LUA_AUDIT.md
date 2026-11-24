@@ -1,5 +1,7 @@
 # Hyprland Lua Config: `.conf`/`.lua` Parity Audit
 
+**Status**: **ARCHIVED 2026-11-23.** Parity audit closed; cutover done 2026-09-01 (`fafe33d6`). Stale: "before the Lua entry point cuts over", `.conf` pairs, `wlogout` row. Truth now: `.claude/rules/hyprland-lua.md`.
+
 Closed investigation (2026-08-30): every `.conf`/`.lua` pair in the Hyprland config tree, compared
 semantically for drift, before the Lua entry point cuts over. All findings below were fixed at the
 time of the audit.
