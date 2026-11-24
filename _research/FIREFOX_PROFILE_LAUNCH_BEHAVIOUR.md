@@ -1,5 +1,7 @@
 # Firefox Profile Launch Behaviour (157, Wayland + XWayland)
 
+**Status**: LIVE reference (2026-11-23) — measured 2026-10-14 on Firefox 157.0.1; installed is 160.0.1, re-verify with `.scripts/firefox-profile-gate.sh` after a major bump.
+
 Measured record of how Firefox 157.0.1 selects, names and routes profiles on this machine, taken
 to design the multi-profile setup in `_plans/archive/FIREFOX_PROFILES_IMPLEMENTATION_PLAN.md`. Every
 result below was observed on 2026-10-14 through the real EGL wrapper

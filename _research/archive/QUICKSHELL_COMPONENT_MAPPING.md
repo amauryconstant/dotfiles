@@ -1,5 +1,7 @@
 # Quickshell Component Mapping
 
+**Status**: **ARCHIVED 2026-10-19.** Feasibility study, question closed; every component was built. Stale: `_plans/QUICKSHELL_SHELL.md` is now `_plans/archive/QUICKSHELL_SHELL.md`. Truth now: `private_dot_config/quickshell/CLAUDE.md`.
+
 **Purpose**: Document what each existing desktop component does and how it maps to Quickshell QML capabilities
 **Created**: June 2026
 **Verified against quickshell 0.3.1 source, 2026-09-03**

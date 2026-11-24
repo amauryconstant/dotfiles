@@ -1,5 +1,7 @@
 # Surface §23 — the greeter, investigated
 
+**Status**: **ARCHIVED 2026-10-05.** Facts gathered to close one inventory entry. Stale: `_research/QUICKSHELL_SURFACE_INVENTORY.md` is now under `archive/`. Truth now: `private_dot_config/quickshell/CLAUDE.md`.
+
 **Date**: 2026-09-12
 **Purpose**: close the one entry in `_research/QUICKSHELL_SURFACE_INVENTORY.md` whose status reads
 *"Not built, no decision recorded"*. This file records the facts; the decision follows them.

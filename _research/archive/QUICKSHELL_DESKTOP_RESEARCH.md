@@ -1,5 +1,7 @@
 # Quickshell Custom Desktop Research
 
+**Status**: **ARCHIVED 2026-09-01.** Approach A (build our own) chosen and built. Stale: `_plans/QUICKSHELL_SHELL.md` and `_research/QUICKSHELL_SURFACE_INVENTORY.md` now live under `archive/`. Truth now: `private_dot_config/quickshell/CLAUDE.md`.
+
 **Created**: June 2026 · **Revised**: 2026-08-24 (Omarchy 4.0.0) · **Closed**: 2026-09-01
 **Focus**: Migrating the desktop shell (bar, launcher, notifications, power menu, OSDs, optionally lock) to a custom [Quickshell](https://quickshell.org/) (QtQuick/QML) stack
 **Phase**: Closed 2026-09-01. **Approach A** (build our own, Omarchy 4 as design reference) was

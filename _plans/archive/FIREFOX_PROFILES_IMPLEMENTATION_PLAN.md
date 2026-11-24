@@ -1,6 +1,8 @@
 # Firefox Multi-Profile (Classic Declarative) Implementation Plan
 
-> **Status (2026-10-14): NOT EXECUTED.** Nothing in Tasks 0–9 has been run. The plan was drafted July–August against Firefox 153 and reconciled on 2026-10-10. It was rewritten on 2026-10-14 after the machine was **reinstalled** and the design grew (see "What changed"). Live state that day, read-only:
+**Status**: **ARCHIVED 2026-10-15.** Executed 2026-10-14 (`37d59554` end-to-end gate passed). Stale: Firefox 153 references, pre-execution blockquote. Truth now: `private_dot_local/bin/executable_firefox`, `_research/FIREFOX_PROFILE_LAUNCH_BEHAVIOUR.md`.
+
+> **Pre-execution state (2026-10-14, superseded by the Done note below).** At that point nothing in Tasks 0–9 had been run. The plan was drafted July–August against Firefox 153 and reconciled on 2026-10-10. It was rewritten on 2026-10-14 after the machine was **reinstalled** and the design grew (see "What changed"). Live state that day, read-only:
 >
 > - `~/.mozilla` does not exist. Firefox **157.0.1** already uses `~/.config/mozilla/firefox/`.
 > - Real data: `aybu1fna.default-release-1791981860338` (198 MB, in use). Stubs: `szhidnbj.default-release` (0 B), `ylj1j4gt.default` (4 KB).

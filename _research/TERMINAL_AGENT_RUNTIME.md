@@ -3,7 +3,7 @@
 **Source**: Herdr v0.9.0, shallow clone of `github.com/herdrdev/herdr` (Apache-2.0), read at source level. **Not vendored** — see "Reproducing this research".
 **Created**: 2026-09-13
 **Purpose**: Decide what owns the terminal layer and what owns the agent layer, now that coding agents changed the requirement the 2026 Ghostty migration was planned against.
-**Status**: Terminal question **resolved**: zellij was removed 2026-09-21 (`c54e4cd`) for native Ghostty splits. Agent-layer question **still open**: herdr is installed through mise (`.chezmoidata/mise.yaml:30`, `herdr: latest`, `42acaa4`) but has no config, theme hook or binding, so nothing is integrated. Written 2026-09-13; Parts 1 and 6 describe the pre-removal state.
+**Status**: In progress (2026-11-23) — terminal question **resolved**: zellij was removed 2026-09-21 (`c54e4cd`) for native Ghostty splits. Agent-layer question **still open**: herdr is installed through mise (`.chezmoidata/mise.yaml:30`, `herdr: latest`, `42acaa4`) but has no config, theme hook or binding, so nothing is integrated. Written 2026-09-13; Parts 1 and 6 describe the pre-removal state.
 
 **See**: `_plans/archive/ZELLIJ_TO_GHOSTTY_MIGRATION.md` (the plan this amends) · `private_dot_local/lib/scripts/system/CLAUDE.md` → "Package Security Policy"
 

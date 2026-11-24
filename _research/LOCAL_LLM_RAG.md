@@ -3,7 +3,7 @@
 **Focus**: Track 4 of the Local LLM program — embeddings serving + vector store +
 retrieval tooling over a personal corpus (dotfiles, notes, technical docs).
 **Date**: 2026-07-13
-**Currency note (2026-10-20)**: dormant sub-project C (not started). The backend became llama-swap (ae9a5b7): an `embed` role already exists in `private_dot_config/llama-swap/config.yaml`, so the `ai.embeddings` keys and `llama-embed.service` proposed below are superseded. The engine, store and retrieval analysis still stand. Index: `_research/LOCAL_LLM_BACKEND_INDEX.md`.
+**Status**: Not started (2026-11-23) — dormant sub-project C (not started). The backend became llama-swap (ae9a5b7): an `embed` role already exists in `private_dot_config/llama-swap/config.yaml`, so the `ai.embeddings` keys and `llama-embed.service` proposed below are superseded. The engine, store and retrieval analysis still stand. Index: `_research/LOCAL_LLM_BACKEND_INDEX.md`.
 **Hardware**: RTX 4090 24 GB + i9-13900K (no AVX-512), ample RAM.
 **Backend**: llama.cpp behind llama-swap (OpenAI-compatible) at `127.0.0.1:8080`
 (`llama-swap.service`; host/port in `.chezmoidata/ai.yaml`).

@@ -1,5 +1,7 @@
 # Quickshell — what was still open (ARCHIVED)
 
+**Status**: **ARCHIVED 2026-09-13.** Every item resolved the day it was written. Truth now: `private_dot_config/quickshell/CLAUDE.md`.
+
 🚨 **This document is FROZEN at 2026-09-13 and is not a roadmap.** Every item in it was resolved
 the same day it was written. It is kept for the measurements and the rulings, which are the part
 worth having; the live decisions moved into the files named below, beside the code they govern.

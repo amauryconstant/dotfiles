@@ -1,6 +1,6 @@
 # Firefox-Based Browser Alternatives: Research
 
-**Status**: **ARCHIVED 2026-10-20.** Decision carried out: stay on Firefox and run the profiles plan (now `_plans/archive/FIREFOX_PROFILES_IMPLEMENTATION_PLAN.md`, executed). Windowrule references to `windowrules.conf` are stale (Hyprland config is Lua). The revisit triggers near the end of the file are the only part still worth rereading.
+**Status**: **ARCHIVED 2026-10-20.** Decision carried out: stay on Firefox and run the profiles plan (now `_plans/archive/FIREFOX_PROFILES_IMPLEMENTATION_PLAN.md`, executed). Windowrule references to `windowrules.conf` are stale (Hyprland config is Lua). The revisit triggers near the end of the file are the only part still worth rereading. Truth now: `_plans/archive/FIREFOX_PROFILES_IMPLEMENTATION_PLAN.md`.
 
 Evaluates Gecko/Firefox-derived browsers as a replacement for stock Firefox, **before** committing
 to `_plans/archive/FIREFOX_PROFILES_IMPLEMENTATION_PLAN.md` (committed on branch

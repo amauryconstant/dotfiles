@@ -1,6 +1,6 @@
 # STT Models Research
 
-**Status**: **ARCHIVED 2026-10-20.** Voxtype is what shipped; claims here are stale: voxtype is 1.1.1 (not 0.7.5), `engine` defaults to cohere, the `[meeting.summary]`/Ollama block left voxtype in 1.0, and the plan it cites is `_plans/archive/VOICE_STT_IMPLEMENTATION_PLAN.md`. Current config: `private_dot_config/voxtype/config.toml.tmpl`. February benchmark sections are historical.
+**Status**: **ARCHIVED 2026-10-20.** Voxtype is what shipped; claims here are stale: voxtype is 1.1.1 (not 0.7.5), `engine` defaults to cohere, the `[meeting.summary]`/Ollama block left voxtype in 1.0, and the plan it cites is `_plans/archive/VOICE_STT_IMPLEMENTATION_PLAN.md`. Current config: `private_dot_config/voxtype/config.toml.tmpl`. February benchmark sections are historical. Truth now: `private_dot_config/voxtype/config.toml.tmpl`.
 **Created**: February 2026 | **Updated**: June 2026 (voxtype 0.7.x)
 **Focus**: Speech-to-text engines for local voice dictation
 
@@ -10,7 +10,7 @@
 
 **Tool in use**: **voxtype 0.7.5** — now ships **9 engines** via whisper.cpp + ONNX Runtime (+ Soniox cloud). GPU binaries split into `voxtype-onnx-cuda-12` (driver 525+) and `voxtype-onnx-cuda-13` (driver 580+); AMD uses `voxtype-onnx-migraphx` (ROCm 7.x). **Caveat:** ONNX GPU binaries require an **AVX-512** CPU. This host (i9-13900K, AVX2-only) therefore runs **`voxtype-onnx-avx2` on CPU** — full ONNX engine set, no GPU ONNX accel.
 
-**Active config**: Parakeet (English daily) + Cohere (multilingual) + Moonshine (alt). Streaming, Quickshell OSD, and meeting mode enabled. See `_plans/VOICE_STT_IMPLEMENTATION_PLAN.md`.
+**Active config**: Parakeet (English daily) + Cohere (multilingual) + Moonshine (alt). Streaming, Quickshell OSD, and meeting mode enabled. See `_plans/archive/VOICE_STT_IMPLEMENTATION_PLAN.md`.
 
 **Voxtype engine matrix**:
 

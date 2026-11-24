@@ -1,4 +1,6 @@
 # Integration Frameworks Research - February 2026
+
+**Status**: **ARCHIVED 2026-11-23.** February 2026 voice-assistant framework survey, never built. Stale: voice stack since replaced by voxtype. Truth now: `private_dot_config/voxtype/config.toml.tmpl`.
 **Focus**: Orchestration and integration frameworks for voice assistant stacks
 **Phase**: Future (Phase 3)
 

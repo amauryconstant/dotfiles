@@ -1,5 +1,7 @@
 # Local LLM Models — Landscape & Selection (2026)
 
+**Status**: LIVE reference (2026-11-23) — roster matches `private_dot_config/llama-swap/config.yaml` (coder GLM-4.7-Flash, helper Qwen3-4B); `embed` role still a placeholder.
+
 **Focus**: Which GGUF models to *serve* on a single RTX 4090 (24GB) for agentic
 coding, a fast shell helper, and RAG embeddings.
 **Backend**: llama.cpp / `llama-server` (GGUF, OpenAI-compatible) — already decided

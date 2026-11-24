@@ -1,5 +1,7 @@
 # Omarchy Integration Backlog — Archive
 
+**Status**: **ARCHIVED 2026-09-21.** Decided items from the Omarchy backlog through v4.0.4. Truth now: `_plans/OMARCHY.md`.
+
 **Archived**: 2026-09-21, at plan state "through v4.0.4".
 
 Everything here is **decided**: `[x]` done · `[SKIPPED]` out of scope · `[N/A]` not

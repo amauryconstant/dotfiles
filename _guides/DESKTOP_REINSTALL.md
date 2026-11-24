@@ -1,5 +1,7 @@
 # Desktop Reinstall: ISO to Dotfiles
 
+**Status**: Not started (2026-11-23) — runbook written from archinstall 4.5 source, never run on hardware; last edit 2026-10-20 (rEFInd/Bazzite ESP restore).
+
 ## Overview
 
 Reinstall Arch Linux on the **desktop** (RTX 4090, no iGPU, several disks) and bootstrap this repository on it.

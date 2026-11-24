@@ -1,6 +1,6 @@
 # Local LLM CLI Helper Tools (+ Voice back-half)
 
-**Status**: Research / decision input (2026-07-13). Dormant sub-project B (not started; `aichat` is not in `packages.yaml`). Currency note 2026-10-20: the backend is llama-swap with roles `helper` (small, resident) and `coder` (swaps in); Wofi is retired, menus are `quickshell-menu`. See `_research/LOCAL_LLM_BACKEND_INDEX.md`.
+**Status**: Not started (2026-11-23) — dormant sub-project B; `aichat` is not in `packages.yaml`. Currency: `menu-ai` was deleted 2026-10-23 (`8d2bc1ab`), so its entries below are proposals only; opencode is being succeeded by Pi (`.chezmoidata/mise.yaml`). the backend is llama-swap with roles `helper` (small, resident) and `coder` (swaps in); Wofi is retired, menus are `quickshell-menu`. See `_research/LOCAL_LLM_BACKEND_INDEX.md`.
 **Scope**: Shell/CLI helper tools consuming the local llama-server (OpenAI-compat, 127.0.0.1:8080). Secondary: voice-assistant back-half (TTS).
 **Context**: RTX 4090 24GB + i9-13900K, Arch, zsh (antidote), Hyprland + Quickshell menus (`quickshell-menu`) + gum. Backend already decided: llama.cpp behind llama-swap (`llama-swap.service`). See [[local-llm-backend-decision]], `_research/archive/LLM_BACKENDS_RESEARCH.md`.
 **Related repo bits**: `private_dot_local/lib/scripts/user-interface/executable_menu-ai.tmpl` (existing menu-ai submenu), `.chezmoidata/ai.yaml` (server port/host/models), `.chezmoidata/packages.yaml` (AI/LLM group).

@@ -1,5 +1,7 @@
 # Multi-Device Encrypted BTRFS Setup
 
+**Status**: Not started (2026-11-23) — written from Arch Wiki, man pages and source (btrfs-progs 7.3 installed), untested end to end on hardware.
+
 ## Overview
 
 Spread one encrypted BTRFS filesystem across the root NVMe and several extra disks, unlocked with a **single passphrase prompt** at boot.
@@ -12,7 +14,7 @@ Run it **from the Arch ISO, right after `archinstall` and before the first boot*
 - **Boot method**: UKI (systemd-boot) with the `systemd` + `sd-encrypt` initramfs hooks
 - **Unlock config**: `/etc/crypttab` with `x-initrd.attach`, kernel cmdline in `/etc/kernel/cmdline`
 
-> **Status**: written from the Arch Wiki, man pages and source (mkinitcpio 42.2, systemd 262, cryptsetup 2.8, btrfs-progs 7.1). **Not yet tested end to end on hardware.** Items marked *(unverified)* are inferred. Read `Security note` before choosing this design.
+> **Status**: written from the Arch Wiki, man pages and source (mkinitcpio 42.2, systemd 262, cryptsetup 2.8, btrfs-progs 7.1 when written). **Not yet tested end to end on hardware.** Items marked *(unverified)* are inferred. Read `Security note` before choosing this design.
 
 ## Architecture
 

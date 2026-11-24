@@ -1,5 +1,7 @@
 # Package Supply-Chain Security
 
+**Status**: LIVE reference (2026-11-23) — tripwire (`package-manager/lib/tripwire.sh`) and Flatpak overrides match code; last IoC sweep clean 2026-06-18.
+
 User runbook for the package pipeline's trust model, review gates, and incident response.
 
 - **Mechanism**: `private_dot_local/lib/scripts/system/package-manager/CLAUDE.md` → "Supply-Chain Tripwire"

@@ -1,6 +1,6 @@
 # Local LLM Backend — Research Index
 
-**Status**: Sub-project A (backend core) **implemented** 2026-07-14 (ae9a5b7); its design doc is `_plans/archive/LOCAL_LLM_BACKEND_CORE.md`. Tracks 0–2 are archived; tracks 3–6 stay live as reference for the unstarted sub-projects below.
+**Status**: In progress (2026-11-23) — sub-projects B–E not started. Sub-project A (backend core) **implemented** 2026-07-14 (ae9a5b7); its design doc is `_plans/archive/LOCAL_LLM_BACKEND_CORE.md`. Tracks 0–2 are archived; tracks 3–6 stay live as reference for the unstarted sub-projects below.
 **Scope**: The **LLM backend and its accompanying tooling** — NOT the consumers.
 
 ## Framing

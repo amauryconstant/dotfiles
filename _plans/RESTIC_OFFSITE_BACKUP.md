@@ -1,6 +1,6 @@
 # Restic Offsite Backup — Implementation Plan
 
-**Status**: Not started. Design complete, see `_research/RESTIC_REST_AUTHELIA_RESEARCH.md`
+**Status**: Not started (2026-11-23) — repository is still a same-disk path (`.chezmoidata/globals.yaml:87`). Design complete, see `_research/RESTIC_REST_AUTHELIA_RESEARCH.md`
 for the decisions behind each step below.
 **Goal**: `home-backup` writes to a home-lab `rest-server`, behind SWAG + Authelia, instead
 of a same-disk path — closes the reinstall-readiness blocker found 2026-09-14 (backup and

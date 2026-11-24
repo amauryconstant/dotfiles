@@ -1,4 +1,6 @@
 # TTS Engines Research - February 2026
+
+**Status**: **ARCHIVED 2026-11-23.** Phase 3 TTS survey, never built. Stale: engine/version claims are from early 2026. Truth now: `_research/LOCAL_LLM_BACKEND_INDEX.md`.
 **Focus**: Text-to-speech engines for future two-way conversation
 **Phase**: Future (Phase 3)
 

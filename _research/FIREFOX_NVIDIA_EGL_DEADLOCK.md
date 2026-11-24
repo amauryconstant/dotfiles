@@ -1,5 +1,7 @@
 # NVIDIA EGL Wayland Deadlock (Firefox, Quickshell lock)
 
+**Status**: LIVE reference (2026-11-23) — resolved 2026-10-14 (`7db392fb`, `e4bdf6cb`, `fd40090e`); kept active because other files link to it. Env lives in `uwsm/env.tmpl`, not `conf/environment.conf.tmpl`.
+
 Investigation into Firefox wedging permanently under native Wayland on NVIDIA, why neither EGL
 external platform library works, and which mitigations were tested and rejected. The same
 unbounded wait later turned out to be what froze the Quickshell session lock on the desktop

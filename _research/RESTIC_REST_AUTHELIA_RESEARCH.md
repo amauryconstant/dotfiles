@@ -1,6 +1,6 @@
 # Restic REST Backend + Authelia Auth — Research
 
-**Status**: Decision record. Implementation tracked in `_plans/RESTIC_OFFSITE_BACKUP.md`.
+**Status**: Decision record (2026-11-23) — no rest-server/Authelia in repo yet. Implementation tracked in `_plans/RESTIC_OFFSITE_BACKUP.md`.
 **Trigger**: Reinstall-readiness audit (2026-09-14) found `home-backup`'s restic repository
 defaults to `$HOME/.local/share/backups/home-backup` — same disk as the data it protects.
 `.chezmoidata/globals.yaml` says so explicitly: *"Repository stored locally (no remote sync

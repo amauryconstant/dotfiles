@@ -1,5 +1,7 @@
 # Hyprland Lua Config Migration — Implementation Plan
 
+**Status**: **ARCHIVED 2026-11-23.** Cutover done 2026-09-01 and verified live. Stale: Hyprland 0.55.3 and 0.57 targets, the `.conf` fallback (broken, hyprsplit plugin build deleted in `cd09c89`). Truth now: `.claude/rules/hyprland-lua.md`, `private_dot_config/hypr/CLAUDE.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Migrate the Hyprland compositor config from deprecated hyperlang to Lua, validated incrementally, with `.conf` kept as a working fallback until the `.lua` tree is proven on real hardware.

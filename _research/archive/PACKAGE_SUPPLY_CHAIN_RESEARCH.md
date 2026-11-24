@@ -1,5 +1,7 @@
 # Package Supply-Chain Security Research
 
+**Status**: **ARCHIVED 2026-06-18.** Threat landscape behind the hardening roadmap, which is complete. Stale: pre-hardening audit findings. Truth now: `_guides/PACKAGE_SUPPLY_CHAIN_SECURITY.md`.
+
 **Date:** 2026-06-15
 **Scope:** Arch/AUR supply-chain threat landscape evaluated against this repo's package install/update pipeline.
 **Method:** Parallel research — external incident review (web) + internal read-only audit of the package-manager pipeline. All internal claims verified against source (`file:line` cited).

@@ -1,6 +1,6 @@
 # Quickshell QML API Reference
 **Source**: Vendored upstream at `_ai/quickshell/` (git.outfoxxed.me/quickshell/quickshell, LGPL-3)
-**Created**: June 2026 · **Corrected six times; last 2026-10-20** (version, Waybar remnants)
+**Created**: June 2026 · **Corrected six times; last 2026-11-23** (Status line)
 **Purpose**: API reference for building custom Quickshell desktop shell components (bar, launcher, notifications, etc.)
 **Status**: **LIVE reference.** Not a plan and not a record — it describes the installed
 `quickshell 0.3.1`, API-verified on 0.3.1; installed is **0.3.2** (2026-10-11). 0.3.2 broke qmllint's view of several types (see `.claude/rules/quickshell-qml.md`: `PanelWindow.margins`, `PopupAnchor.*`, `ObjectModel.values`, `ShellScreen.name`); runtime behaviour is unchanged. Correct in place when found wrong. Runtime *behaviours*

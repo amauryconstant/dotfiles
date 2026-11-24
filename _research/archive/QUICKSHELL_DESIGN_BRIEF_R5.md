@@ -1,5 +1,7 @@
 # Design brief — round 5
 
+**Status**: **ARCHIVED 2026-09-08.** Brief delivered and acted on. Stale: `_plans/QUICKSHELL_SHELL.md`, `_research/QUICKSHELL_DESIGN_AUDIT.md` now under `archive/`; `_plans/QUICKSHELL_DESIGN_PROMPT.md` is gone. Truth now: `private_dot_config/quickshell/CLAUDE.md`.
+
 **For**: Claude Design project `1d494341-deaa-47cb-ac39-32ccb9c23862`
 **Evidence**: `_research/QUICKSHELL_DESIGN_AUDIT.md` — measurements and the full contradiction list.
 **Date**: 2026-09-03 · **Status: DELIVERED and ACTED ON, 2026-09-08**

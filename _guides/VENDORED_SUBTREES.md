@@ -1,5 +1,7 @@
 # Vendored Subtrees (`_ai/`)
 
+**Status**: LIVE reference (2026-11-23) — table matches `_ai/` (quickshell, dcli); both subtrees behind upstream, see pull commands below.
+
 `_ai/` holds read-only reference copies of upstream projects, vendored via
 `git subtree` so their real source/API is available in-repo — for research, and
 for AI assistants to verify APIs against actual code instead of guessing.

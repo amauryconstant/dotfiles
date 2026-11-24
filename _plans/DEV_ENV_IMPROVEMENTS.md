@@ -1,10 +1,11 @@
 # Dev Environment Improvements Backlog
 
-Ideas surfaced from a broad dev-tooling audit (nvim, shell, terminal, git/jj,
-mise). Done: zsh antidote block simplified (see `private_dot_config/zsh/dot_zshrc`
-— dropped the manual bundle/warn reimplementation, `antidote load` handles it).
+**Status**: Not started (2026-11-23) — no item implemented: `atuin` absent from `.chezmoidata/packages.yaml`, jj config has no revset aliases.
 
-Neovim-specific items live in `NEOVIM_IMPROVEMENTS.md`.
+Ideas surfaced from a broad dev-tooling audit (nvim, shell, terminal, git/jj,
+mise).
+
+Neovim-specific items live in `_plans/NEOVIM_IMPROVEMENTS.md`.
 
 ---
 

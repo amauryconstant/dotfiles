@@ -1,5 +1,7 @@
 # Quickshell Rule Evidence
 
+**Status**: **ARCHIVED 2026-10-18.** Verbatim pre-condensation evidence behind the rules; nothing to implement. Truth now: `.claude/rules/quickshell-qml.md`, `.claude/rules/quickshell-design.md`.
+
 Measurements, incidents and history behind the rules in `.claude/rules/quickshell-qml.md` and
 `.claude/rules/quickshell-design.md`. Each section below is the **verbatim original text** of a rule
 before it was condensed (2026-10-18); the rule files keep the imperative and the number that decides

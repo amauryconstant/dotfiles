@@ -1,5 +1,7 @@
 # Package Supply-Chain Hardening Roadmap
 
+**Status**: **ARCHIVED 2026-06-18.** Roadmap complete (P2 close-out). Stale: per-priority changelog below is point-in-time. Truth now: `_guides/PACKAGE_SUPPLY_CHAIN_SECURITY.md`.
+
 Remediation backlog for the exposure documented in
 `_research/archive/PACKAGE_SUPPLY_CHAIN_RESEARCH.md`.
 Created: 2026-06-15.

@@ -1,8 +1,10 @@
 # Neovim Improvements Backlog
 
+**Status**: In progress (2026-11-23) — Neogit, nvim-dap-view, editor options done (`private_dot_config/nvim/lua/community.lua`); keybindings, resession, AI assistant still open; 7 (toggleterm) is moot, see below.
+
 Remaining suggestions from the VS Code → Neovim migration review.
-Items 1 (Neogit), 2 (nvim-dap UI), 5 (LuaSnip), 10 (editor options) already implemented; 7 (toggleterm) is moot, see below.
-Reviewed 2026-10-20: nothing else started. Config is AstroNvim `^6`, whose picker is **snacks** (`lua/plugins/user.lua`), not Telescope.
+
+Reviewed 2026-11-23: nothing else started. Config is AstroNvim `^6`, whose picker is **snacks** (`lua/plugins/user.lua`), not Telescope.
 
 ---
 
