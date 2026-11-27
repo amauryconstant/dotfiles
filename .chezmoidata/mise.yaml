@@ -52,6 +52,7 @@ mise:
       description: "Forges, repo fetching, worktrees"
       tools:
         gh: latest # GitHub CLI
+        glab: latest # Gitlab CLI
         "github:abhixdd/ghgrab": latest # TUI to download files/folders from GitHub repos
         "gitlab:amoconst/twiggit": latest # Own tool: git worktree manager for rebase workflows
 
