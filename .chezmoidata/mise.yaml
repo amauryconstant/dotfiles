@@ -24,9 +24,11 @@ mise:
       description: "Coding agents and the workspace that runs them"
       tools:
         claude-code: latest # Anthropic coding agent; sandbox deps bubblewrap + socat live in packages.yaml
-        opencode: # Open-source coding agent; bun skips its postinstall, which swaps the stub for the platform binary
+        opencode:
+          # Open-source coding agent; bun skips its postinstall, which swaps the stub for the platform binary
           version: latest
-          postinstall: 'node "$MISE_TOOL_INSTALL_PATH/node_modules/@opencode/cli/postinstall.mjs"'
+          postinstall: 'node
+            "$MISE_TOOL_INSTALL_PATH/node_modules/@opencode/cli/postinstall.mjs"'
         "npm:@earendil-works/pi-coding-agent": latest # Minimal coding agent (opencode successor); config: ~/.config/pi
         herdr: latest # Terminal workspace manager for AI coding agents
 
@@ -70,7 +72,8 @@ mise:
       description: "Formatting, browser testing, HTTP, diagrams"
       tools:
         prettier: latest # Code formatter
-        "npm:playwright": # Browser automation/testing; postinstall fetches the browsers
+        "npm:playwright":
+          # Browser automation/testing; postinstall fetches the browsers
           version: latest
           postinstall: "playwright install"
         "pipx:posting": latest # TUI HTTP/API client
