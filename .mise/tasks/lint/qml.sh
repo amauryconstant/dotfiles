@@ -21,7 +21,25 @@ for bin in "$QMLLINT" "$QMLFORMAT"; do
 done
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+shim=$(mktemp -d)
+trap 'rm -rf "$tmp" "$shim"' EXIT
+
+# 🚨 qmllint 6.12.1 (qt6-declarative, 2026-11-26) refuses to import a module that
+# exports no types of its own. Quickshell.Hyprland is exactly that: an aggregate whose
+# qmldir only `import`s _Ipc/_FocusGrab/_GlobalShortcuts/_SurfaceExtensions and whose
+# typeinfo is an empty `Module {}`. Every `import Quickshell.Hyprland` then fails and
+# Hyprland / HyprlandFocusGrab go unresolved. 6.12.0 imported it fine. The shim is a
+# throwaway copy of the installed Quickshell tree with one dummy type added to that
+# qmldir, passed via -I; nothing installed is touched. Drop it once qmllint imports
+# the unmodified module again (test: `mise run lint:qml` without the -I below).
+qmllint_args=()
+qs_qml=/usr/lib/qt6/qml/Quickshell
+if [[ -d "$qs_qml/Hyprland" ]]; then
+	cp -r "$qs_qml" "$shim/"
+	printf 'import QtQuick\n\nItem {}\n' >"$shim/Quickshell/Hyprland/HyprlandLintShim.qml"
+	printf 'HyprlandLintShim 1.0 HyprlandLintShim.qml\n' >>"$shim/Quickshell/Hyprland/qmldir"
+	qmllint_args=(-I "$shim")
+fi
 
 # Render the WHOLE tree before linting — see render-qml.sh for why.
 # shellcheck source=../../lib/render-qml.sh
@@ -40,7 +58,7 @@ mapfile -t rendered < <(find "$tmp" -name '*.qml' -type f | sort)
 # layer-shell window at runtime from a QML file inside the binary's qrc that
 # qmllint cannot see. Do NOT widen this list to silence unrelated noise — an
 # over-broad exemption turns this whole task back into a no-op.
-"$QMLLINT" -W 0 --uncreatable-type disable "${rendered[@]}"
+"$QMLLINT" -W 0 --uncreatable-type disable "${qmllint_args[@]}" "${rendered[@]}"
 
 # qmlformat 6.11 has no --check/--verify, so compare against its own output.
 # Source *.qml only: a rendered template has no source to write back to, the
