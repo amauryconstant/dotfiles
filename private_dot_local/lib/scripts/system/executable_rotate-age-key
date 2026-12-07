@@ -2,7 +2,8 @@
 
 # Key Rotation Tool
 # Purpose: Rotate API keys, dotfiles master age keypair, and restic backup password
-# Requirements: Arch Linux, chezmoi, rage-keygen, gum (UI library)
+# Requirements: Arch Linux, chezmoi, rage + rage-keygen >= 0.13 (post-quantum
+#   hybrid ML-KEM-768 + X25519 keys), gum (UI library)
 
 # shellcheck disable=SC1090,SC1091
 if [[ -n "$UI_LIB" ]] && [[ -f "$UI_LIB" ]]; then
@@ -18,7 +19,8 @@ fi
 # CONSTANTS
 # =============================================================================
 
-KEYS_DIR="$HOME/.keys"
+KEYS_DIR="${KEYS_DIR:-$HOME/.keys}"
+CHEZMOI_LIVE_CONFIG="${CHEZMOI_LIVE_CONFIG:-$HOME/.config/chezmoi/chezmoi.yaml}"
 CHEZMOI_SOURCE="$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi")"
 RESTIC_REPO="${RESTIC_REPOSITORY:-$HOME/.local/share/backups/home-backup}"
 RESTIC_PASSWORD_FILE="${RESTIC_PASSWORD_FILE:-$HOME/.local/share/backups/.restic-password}"
@@ -49,6 +51,65 @@ _check_encryption_key() {
         ui_info "Run 'chezmoi init' or retrieve key from Vaultwarden"
         exit 1
     fi
+}
+
+# Pure helpers for the dotfiles rotation: paths are arguments, no globals, so
+# they can be exercised on a scratch tree (see _guides or the PQ scratch test).
+
+# reencrypt_tree <src_dir> <old_identity> <new_recipient> <backup_dir>
+# Re-wrap every tracked .age file (except _ai/ and the dotfiles key, which the
+# caller rewrites) to the new recipient. Plaintext only ever lives in the pipe.
+# Originals are copied to <backup_dir> first; any failure restores them.
+reencrypt_tree() {
+    local src="$1" old_id="$2" new_rcpt="$3" backup="$4" f tmp
+    while IFS= read -r -d '' f; do
+        case "$f" in
+            _ai/* | */encrypted_private_dotfiles-key.txt.age) continue ;;
+        esac
+        mkdir -p "$backup/$(dirname "$f")"
+        cp -p "$src/$f" "$backup/$f"
+        tmp="$src/$f.new"
+        if ! (
+            set -o pipefail
+            rage -d -i "$old_id" "$src/$f" | rage -e -r "$new_rcpt" -o "$tmp"
+        ) || [[ ! -s "$tmp" ]]; then
+            rm -f "$tmp"
+            ui_warning "Failed to re-encrypt: $f"
+            restore_tree "$src" "$backup"
+            return 1
+        fi
+        mv -f "$tmp" "$src/$f"
+        ui_info "Re-encrypted: $f"
+    done < <(git -C "$src" ls-files -z '*.age')
+}
+
+# restore_tree <src_dir> <backup_dir>: put backed-up ciphertexts back
+restore_tree() {
+    if [[ -d "$2" ]] && cp -a "$2/." "$1/"; then
+        return 0
+    fi
+    ui_error "Restore from $2 FAILED — original ciphertexts are in that dir and in git (git -C $1 checkout -- .)"
+    return 1
+}
+
+# set_recipient <yaml_file> <key>: replace the age recipient, keeping indent
+set_recipient() {
+    sed -i "s|^\([[:space:]]*\)recipient:.*|\1recipient: \"$2\"|" "$1"
+}
+
+# verify_pq_tree <src_dir>: no legacy stanza left, every file has a stanza.
+# Label-agnostic on the PQ side (header lines start with "-> <label>").
+verify_pq_tree() {
+    local src="$1" f stanzas bad=0
+    while IFS= read -r -d '' f; do
+        case "$f" in _ai/*) continue ;; esac
+        stanzas=$(head -c 8192 "$src/$f" | grep -a '^-> ' | cut -d' ' -f2)
+        if [[ -z "$stanzas" ]] || grep -q -E '^(X25519|ssh-)' <<<"$stanzas"; then
+            ui_warning "Not post-quantum: $f (${stanzas:-no stanza})"
+            bad=$((bad + 1))
+        fi
+    done < <(git -C "$src" ls-files -z '*.age')
+    [[ $bad -eq 0 ]]
 }
 
 _format_date() {
@@ -236,142 +297,135 @@ cmd_dotfiles() {
         return 0
     fi
 
-    # Prerequisites: verify live chezmoi config exists
-    local live_config="$HOME/.config/chezmoi/chezmoi.yaml"
-    if [[ ! -f "$live_config" ]]; then
-        # Try alternate location
-        live_config="$HOME/.config/chezmoi/chezmoi.yaml"
-        if [[ ! -f "$live_config" ]]; then
-            ui_error "Live chezmoi config not found at $live_config"
-            ui_info "Ensure chezmoi is initialized: chezmoi init"
-            exit 1
-        fi
+    # Prerequisites
+    if [[ ! -f "$CHEZMOI_LIVE_CONFIG" ]]; then
+        ui_error "Live chezmoi config not found at $CHEZMOI_LIVE_CONFIG"
+        ui_info "Ensure chezmoi is initialized: chezmoi init"
+        exit 1
     fi
+    local template="$CHEZMOI_SOURCE/.chezmoi.yaml.tmpl"
+    local old_id="$KEYS_DIR/dotfiles-key.txt"
+    local enc_dotfiles_key="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_dotfiles-key.txt.age"
 
-    # Step 1: Generate new keypair
-    ui_step "Generating new age keypair"
-    local new_key_file
-    new_key_file=$(mktemp)
-    chmod 600 "$new_key_file"
+    # Step 1: Generate new post-quantum keypair (written to a fresh path)
+    ui_step "Generating new post-quantum age keypair"
+    local work_dir new_key_file
+    work_dir=$(mktemp -d)
+    new_key_file="$work_dir/key.txt"
 
-    if ! rage-keygen -o "$new_key_file" 2>/dev/null; then
+    if ! rage-keygen -o "$new_key_file"; then
         _secure_delete "$new_key_file"
-        ui_error "rage-keygen failed — install with: sudo pacman -S rage-encryption"
+        rmdir "$work_dir" 2>/dev/null
+        ui_error "rage-keygen failed — need rage-encryption >= 0.13: sudo pacman -S rage-encryption"
         exit 1
     fi
 
-    # Extract new public key
     local new_public_key
     new_public_key=$(grep '^# public key:' "$new_key_file" | awk '{print $NF}')
-    if [[ -z "$new_public_key" ]]; then
+    if [[ "$new_public_key" != age1pq1* ]]; then
         _secure_delete "$new_key_file"
-        ui_error "Failed to extract public key from new keypair"
+        rmdir "$work_dir" 2>/dev/null
+        ui_error "New key is not post-quantum (expected age1pq1…, got '${new_public_key:0:12}') — rage-keygen < 0.13?"
         exit 1
     fi
-    ui_success "New public key: $new_public_key"
+    ui_success "New post-quantum public key generated (${#new_public_key} chars)"
 
     # Step 2: Backup old private key
-    local timestamp
+    local timestamp backup_key backup_hash
     timestamp=$(date +%Y%m%d-%H%M%S)
-    local backup_key="$KEYS_DIR/dotfiles-key.backup-${timestamp}.txt"
+    backup_key="$KEYS_DIR/dotfiles-key.backup-${timestamp}.txt"
     ui_step "Backing up old private key"
-    cp "$KEYS_DIR/dotfiles-key.txt" "$backup_key"
+    cp "$old_id" "$backup_key"
     chmod 600 "$backup_key"
-    local backup_hash
     backup_hash=$(sha256sum "$backup_key" | awk '{print $1}')
     ui_success "Old key backed up: $backup_key"
     ui_info "SHA256: $backup_hash"
 
-    # Step 3: Enumerate all encrypted targets
-    ui_step "Enumerating encrypted files"
-    local encrypted_targets=()
-    while IFS= read -r rel_path; do
-        local source_file
-        source_file=$(chezmoi source-path "$HOME/$rel_path" 2>/dev/null || true)
-        if [[ "$source_file" == *.age ]]; then
-            encrypted_targets+=("$HOME/$rel_path")
-        fi
-    done < <(chezmoi managed 2>/dev/null)
+    # Ciphertext backups of the source tree (rollback), and the old recipient
+    local cipher_backup old_public_key
+    cipher_backup=$(mktemp -d)
+    old_public_key=$(grep -E '^[[:space:]]*recipient:' "$CHEZMOI_LIVE_CONFIG" | awk '{print $2}' | tr -d '"')
+    ui_info "Old recipient: ${old_public_key:0:16}…"
 
-    if [[ ${#encrypted_targets[@]} -eq 0 ]]; then
+    _rollback() {
+        ui_warning "Rolling back"
+        restore_tree "$CHEZMOI_SOURCE" "$cipher_backup"
+        cp -p "$backup_key" "$old_id"
+        set_recipient "$CHEZMOI_LIVE_CONFIG" "$old_public_key"
+        set_recipient "$template" "$old_public_key"
         _secure_delete "$new_key_file"
-        ui_error "No encrypted targets found — is chezmoi applied?"
+        rmdir "$work_dir" 2>/dev/null
+        ui_error "Rotation aborted. Source ciphertexts, key and recipient restored (backup: $cipher_backup)."
         exit 1
-    fi
-    ui_info "Found ${#encrypted_targets[@]} encrypted file(s)"
+    }
 
-    # Step 4: Update live config recipient
-    ui_step "Updating live chezmoi config recipient"
-    local old_public_key
-    old_public_key=$(grep 'recipient:' "$live_config" | awk '{print $2}' | tr -d '"')
-    ui_info "Old recipient: $old_public_key"
-
-    # sed in-place
-    sed -i "s|recipient:.*|recipient: \"$new_public_key\"|" "$live_config"
-    ui_success "Live config updated"
-
-    # Step 5: Re-encrypt all targets with new key
-    ui_step "Re-encrypting all files with new key"
-    local failed=0
-    for target in "${encrypted_targets[@]}"; do
-        if chezmoi add --encrypt "$target" 2>/dev/null; then
-            ui_info "Re-encrypted: $target"
-        else
-            ui_warning "Failed to re-encrypt: $target"
-            failed=$((failed + 1))
-        fi
-    done
-
-    if [[ $failed -gt 0 ]]; then
-        ui_warning "$failed file(s) failed to re-encrypt — rolling back live config"
-        sed -i "s|recipient:.*|recipient: \"$old_public_key\"|" "$live_config"
+    # Step 3: Re-encrypt every tracked .age file in the SOURCE tree (not live targets)
+    ui_step "Re-encrypting source files to the new recipient"
+    if ! reencrypt_tree "$CHEZMOI_SOURCE" "$old_id" "$new_public_key" "$cipher_backup"; then
         _secure_delete "$new_key_file"
-        ui_error "Rotation aborted. Old recipient restored in live config."
+        rmdir "$work_dir" 2>/dev/null
+        ui_error "Rotation aborted before any key change. Source ciphertexts restored."
         exit 1
     fi
 
-    # Step 6: Install new private key
-    ui_step "Installing new private key"
-    cp "$new_key_file" "$KEYS_DIR/dotfiles-key.txt"
-    chmod 600 "$KEYS_DIR/dotfiles-key.txt"
-
-    # Step 7: Re-encrypt the dotfiles key itself
-    ui_step "Re-encrypting dotfiles private key in chezmoi"
-    chezmoi add --encrypt "$KEYS_DIR/dotfiles-key.txt"
-
-    local encrypted_dotfiles_key="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_dotfiles-key.txt.age"
-    if [[ ! -f "$encrypted_dotfiles_key" ]]; then
-        ui_error "Dotfiles key encryption failed: $encrypted_dotfiles_key not found"
-        exit 1
+    # Step 4: Re-wrap the dotfiles private key itself (new key, new recipient)
+    ui_step "Re-encrypting dotfiles private key"
+    mkdir -p "$cipher_backup/private_dot_keys"
+    cp -p "$enc_dotfiles_key" "$cipher_backup/private_dot_keys/"
+    if ! rage -e -r "$new_public_key" -o "$enc_dotfiles_key.new" "$new_key_file" \
+        || [[ ! -s "$enc_dotfiles_key.new" ]]; then
+        rm -f "$enc_dotfiles_key.new"
+        _rollback
     fi
-    ui_success "Dotfiles key imported: $encrypted_dotfiles_key"
+    mv -f "$enc_dotfiles_key.new" "$enc_dotfiles_key"
 
-    # Step 8: Update .chezmoi.yaml.tmpl
-    ui_step "Updating .chezmoi.yaml.tmpl recipient"
-    sed -i "s|recipient:.*|    recipient: \"$new_public_key\"|" "$CHEZMOI_SOURCE/.chezmoi.yaml.tmpl"
-    ui_success "Source template updated"
+    # Step 5: Install new private key + recipient (live config and source template)
+    ui_step "Installing new private key and recipient"
+    cp "$new_key_file" "$old_id"
+    chmod 600 "$old_id"
+    set_recipient "$CHEZMOI_LIVE_CONFIG" "$new_public_key"
+    set_recipient "$template" "$new_public_key"
+    if [[ $(grep -c "recipient: \"$new_public_key\"" "$template") -ne 1 ]]; then
+        ui_error "Template recipient edit did not apply exactly once"
+        _rollback
+    fi
 
-    # Step 9: Secure delete temp key
+    # Step 6: Verify — header stanzas, then a real decrypt that refuses legacy keys
+    ui_step "Verifying post-quantum headers"
+    verify_pq_tree "$CHEZMOI_SOURCE" || _rollback
+    ui_step "Verifying decryption (AGE_PQC_REQUIRED=YES chezmoi diff)"
+    local diff_out
+    if ! diff_out=$(AGE_PQC_REQUIRED=YES chezmoi diff 2>&1); then
+        ui_error "chezmoi diff failed under AGE_PQC_REQUIRED=YES"
+        ui_output "$diff_out"
+        _rollback
+    fi
+    if [[ -n "$diff_out" ]]; then
+        ui_warning "chezmoi diff is not empty — review for pre-existing drift:"
+        ui_output "$diff_out"
+    fi
+
+    # Step 7: Clean up
     _secure_delete "$new_key_file"
+    rmdir "$work_dir" 2>/dev/null
+    rm -rf "$cipher_backup"
 
-    ui_success "Dotfiles keypair rotation complete"
+    ui_success "Dotfiles keypair rotation complete (post-quantum)"
 
     ui_subtitle "CRITICAL NEXT STEPS"
     ui_output "1. Update Vaultwarden with new private key:"
     ui_output "   rbw edit dotfiles-key"
     ui_output "   (paste the contents of $KEYS_DIR/dotfiles-key.txt)"
     ui_spacer
-    ui_output "2. Verify all files decrypt correctly:"
-    ui_output "   chezmoi diff  # should show no diff"
-    ui_spacer
-    ui_output "3. Commit changes:"
+    ui_output "2. Commit changes:"
     ui_output "   cd $CHEZMOI_SOURCE"
-    ui_output "   git add .chezmoi.yaml.tmpl private_dot_keys/ private_dot_ssh/"
-    ui_output "   git commit -m 'Rotate dotfiles master age keypair'"
+    ui_output "   git add .chezmoi.yaml.tmpl private_dot_keys/ private_dot_ssh/ private_dot_local/share/backups/"
+    ui_output "   git commit -m 'Rotate dotfiles master age keypair to post-quantum'"
     ui_output "   git push"
     ui_spacer
-    ui_output "4. On other machines, re-init after retrieving new key from vault:"
-    ui_output "   chezmoi init --apply"
+    ui_output "3. On other machines (rage >= 0.13 required):"
+    ui_output "   rbw sync && rbw get dotfiles-key > ~/.keys/dotfiles-key.txt"
+    ui_output "   chezmoi init && chezmoi diff"
     ui_spacer
     ui_warning "Old key backup: $backup_key (SHA256: $backup_hash)"
     ui_output "Delete backup after verifying everything works:"

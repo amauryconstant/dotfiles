@@ -185,10 +185,20 @@ systemctl --user list-timers home-backup.timer  # Verify schedule
 - Passwords input via `ui_password` (no terminal echo)
 - Old dotfiles key backed up to `~/.keys/dotfiles-key.backup-<timestamp>.txt`
 
-**dotfiles rotation requires**:
-1. All `.age` targets applied (live files must exist)
-2. `rage-keygen` installed (`rage-encryption` package)
-3. Manual Vaultwarden update after rotation: `rbw edit dotfiles-key`
+**dotfiles rotation** (post-quantum since 2026-12: hybrid ML-KEM-768 + X25519, recipient `age1pq1…`):
+- Re-wraps every tracked `.age` in the **source** tree via `rage -d | rage -e` (plaintext only in the pipe) —
+  live targets need not be applied, deployed drift is never captured. Skips `_ai/` and the dotfiles key
+  (rewritten separately). Any failure restores the original ciphertexts.
+- Aborts unless the new recipient starts `age1pq1`. Verifies no `X25519`/`ssh-` header stanza remains,
+  then `AGE_PQC_REQUIRED=YES chezmoi diff` (decrypts everything; refuses legacy keys).
+- Requires `rage-encryption` ≥ 0.13 on **every** machine (older rage cannot read PQ files).
+- Manual Vaultwarden update after rotation: `rbw edit dotfiles-key`; other machines re-fetch it
+  (`run_once_before_005` does not re-run).
+- Helpers `reencrypt_tree`/`set_recipient`/`verify_pq_tree` take paths as args and are testable on a
+  scratch tree when the script is sourced; `KEYS_DIR` / `CHEZMOI_LIVE_CONFIG` are env-overridable.
+- Old X25519 ciphertexts remain in public git history: rotate the underlying secrets over time
+  (`rotate-age-key api|restic`, `rotate-ssh-key`).
+- `.claude/settings.json` denies `Bash(rage:*)`/`Bash(age:*)` for Claude — the user runs rotation and tests.
 
 **Usage**:
 ```bash
