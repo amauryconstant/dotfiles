@@ -119,7 +119,7 @@ for file in "${staged[@]}"; do
 	# limitation lint/staged.sh already accepts.
 	if [[ "$base" == modify_* ]]; then
 		if target=$(chezmoi target-path "$file" 2>/dev/null) &&
-			printf '%s\n' "$managed_targets" | grep -qxF -- "$target"; then
+			grep -qxF -- "$target" <<<"$managed_targets"; then
 			# Output is discarded deliberately: `chezmoi cat` on the opencode
 			# target emits a DECRYPTED API key on stdout. Never log or tee it.
 			if ! chezmoi cat "$target" >/dev/null 2>/tmp/chezmoi-cat-err.$$; then

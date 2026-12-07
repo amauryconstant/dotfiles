@@ -25,7 +25,9 @@ echo "🔧 Processing template file merge: $pathname"
 # rendered output is what destroys it.
 has_generator_syntax() {
 	grep -q '{{.*}}' "$1" 2>/dev/null && return 0
-	head -n 1 "$1" 2>/dev/null | grep -q '^#!/usr/bin/env chezmoi_modify_manager' && return 0
+	case $(head -n 1 "$1" 2>/dev/null) in
+	'#!/usr/bin/env chezmoi_modify_manager'*) return 0 ;;
+	esac
 	grep -q 'chezmoi:modify-template' "$1" 2>/dev/null && return 0
 	return 1
 }

@@ -35,7 +35,7 @@ trap 'rm -rf "$tmp" "$shim"' EXIT
 qmllint_args=()
 qs_qml=/usr/lib/qt6/qml/Quickshell
 if [[ -d "$qs_qml/Hyprland" ]]; then
-	cp -r "$qs_qml" "$shim/"
+	cp -R "$qs_qml" "$shim/"
 	printf 'import QtQuick\n\nItem {}\n' >"$shim/Quickshell/Hyprland/HyprlandLintShim.qml"
 	printf 'HyprlandLintShim 1.0 HyprlandLintShim.qml\n' >>"$shim/Quickshell/Hyprland/qmldir"
 	qmllint_args=(-I "$shim")

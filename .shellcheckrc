@@ -1,9 +1,8 @@
 # Shellcheck configuration for chezmoi dotfiles
 # See: https://www.shellcheck.net/wiki/
 
-# Shell dialect auto-detection (from shebang)
-# Supports: sh (POSIX), bash, dash, ksh
-shell=auto
+# Shell dialect comes from each script shebang (no rc key; "shell=auto" is rejected)
+# Severity is set by the lint tasks via --severity=warning (not a valid rc key)
 
 # Disable error codes for Go template compatibility
 # SC1083: Literal { in template syntax conflicts with {{ .var }}
@@ -22,8 +21,3 @@ enable=check-set-e-suppressed
 enable=deprecate-which
 enable=quote-safe-variables
 enable=require-double-brackets
-
-# Severity configuration
-# Only show errors and warnings (block commit on these)
-# Exclude info and style to avoid false positives
-severity=warning
