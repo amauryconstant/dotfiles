@@ -4,7 +4,7 @@
 setopt EXTENDED_GLOB
 
 # _clip_extract_value LINE
-# Extract the value from a key=value / key: value / Word value formatted line.
+# Extract the value from a key=value / key: value / Word value / bare-token line.
 # Prints the extracted value to stdout. Returns 1 if no pattern matches.
 # Empty lines and grep separators (--) print nothing and return 0 (skip).
 _clip_extract_value() {
@@ -32,6 +32,10 @@ _clip_extract_value() {
   # Uppercase first char prevents matching arbitrary lowercase prose; min 3 chars avoids IPs
   elif [[ "$line" =~ '^[A-Z][A-Za-z]{2,}[[:space:]]+(.+)$' ]]; then
     value="${match[1]}"
+
+  # Pattern 4: bare token (no whitespace, e.g. an age/API key on its own line) — the line is the value
+  elif [[ "$line" =~ '^[^[:space:]]+$' ]]; then
+    value="$line"
 
   else
     printf 'clip: no recognizable pattern in: %s\n' "$line" >&2
