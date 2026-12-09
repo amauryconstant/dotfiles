@@ -76,7 +76,8 @@ system-health() {
 
             # Failed systemd user services
             if command -v systemctl >/dev/null 2>&1; then
-                failed_units=$(systemctl --user list-units --type=service --state=failed --no-legend --plain 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
+                # Skip "not-found" units: leftover state of removed (test) units, nothing to fix
+                failed_units=$(systemctl --user list-units --type=service --state=failed --no-legend --plain 2>/dev/null | awk '$2 != "not-found" {print $1}' | tr '\n' ' ')
                 failed_count=$(echo "$failed_units" | wc -w)
                 if [[ "$failed_count" -gt 0 ]]; then
                     notify-send -u critical "󰒘 Failed Services" "${failed_count} failed: ${failed_units}" -t 0
