@@ -10,7 +10,7 @@
 set -euo pipefail
 
 # Idempotency: Skip if key already exists
-KEY_FILE="$HOME/.keys/dotfiles-key.txt"
+KEY_FILE="$HOME/.keys/dotfiles.age.key"
 if [ -s "$KEY_FILE" ]; then
     {{ includeTemplate "log_success" "Encryption key already exists, skipping vault setup" }}
     exit 0
@@ -46,7 +46,7 @@ rbw login
 rbw sync
 
 {{ includeTemplate "log_step" "Retrieving dotfiles encryption key..." }}
-if rbw get dotfiles-key > $HOME/.keys/dotfiles-key.txt; then
+if rbw get dotfiles-key > "$KEY_FILE"; then
     {{ includeTemplate "log_success" "Encryption key retrieved successfully" }}
 else
     {{ includeTemplate "log_error" "Failed to retrieve encryption key from vault" }}
@@ -54,7 +54,7 @@ else
 fi
 
 # Verify key file was created and has content
-if [ ! -s "$HOME/.keys/dotfiles-key.txt" ]; then
+if [ ! -s "$KEY_FILE" ]; then
     {{ includeTemplate "log_error" "Encryption key file is empty or missing" }}
     exit 1
 fi

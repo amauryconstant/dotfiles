@@ -1,4 +1,4 @@
-{{- $minimax_key := joinPath .chezmoi.sourceDir "private_dot_keys" "encrypted_private_minimax-key.txt.age" | include | decrypt | trim -}}
+{{- $minimax_key := joinPath .chezmoi.sourceDir "private_dot_keys" "encrypted_private_minimax.key.age" | include | decrypt | trim -}}
 {
   "env": {
     "ANTHROPIC_AUTH_TOKEN": "{{ $minimax_key }}",

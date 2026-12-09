@@ -178,12 +178,14 @@ systemctl --user list-timers home-backup.timer  # Verify schedule
 | `dotfiles` | Rotate master age keypair → re-encrypts all `.age` files |
 | `restic` | Rotate restic backup password + re-key repository |
 
+**Key file naming**: `~/.keys/<name>.key` = secret/token, `~/.keys/<name>.age.key` = age identity (master: `dotfiles.age.key`; Vaultwarden item stays `dotfiles-key`). Chezmoi source: `private_dot_keys/encrypted_private_<name>.key.age`. SSH keys keep the OpenSSH pairing `~/.ssh/<name>` + `<name>.pub` (no extension on the private key). `api <keyname>` takes the name without `.key`.
+
 **Note**: SSH keys are NOT managed here — use `rotate-ssh-key <keyname>` instead.
 
 **Security**:
 - Temp files: `mktemp`, `chmod 600`, deleted with `shred -u`
 - Passwords input via `ui_password` (no terminal echo)
-- Old dotfiles key backed up to `~/.keys/dotfiles-key.backup-<timestamp>.txt`
+- Old dotfiles key backed up to `~/.keys/backups/dotfiles-<timestamp>.age.key` (API-key rotations: `backups/<name>-<timestamp>.key`)
 
 **dotfiles rotation** (post-quantum since 2026-12: hybrid ML-KEM-768 + X25519, recipient `age1pq1…`):
 - Re-wraps every tracked `.age` in the **source** tree via `rage -d | rage -e` (plaintext only in the pipe) —
@@ -203,7 +205,7 @@ systemctl --user list-timers home-backup.timer  # Verify schedule
 **Usage**:
 ```bash
 rotate-age-key list
-rotate-age-key api anthropic-key
+rotate-age-key api anthropic
 rotate-age-key dotfiles
 rotate-age-key restic
 ```

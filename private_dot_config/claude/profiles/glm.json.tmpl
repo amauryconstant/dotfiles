@@ -1,4 +1,4 @@
-{{- $zai_key := joinPath .chezmoi.sourceDir "private_dot_keys" "encrypted_private_zai-claude-key.txt.age" | include | decrypt | trim -}}
+{{- $zai_key := joinPath .chezmoi.sourceDir "private_dot_keys" "encrypted_private_zai.key.age" | include | decrypt | trim -}}
 {
   "env": {
     "ANTHROPIC_AUTH_TOKEN": "{{ $zai_key }}",

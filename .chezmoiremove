@@ -90,3 +90,12 @@
 
 # zai key for opencode — opencode's provider block is gone (v2 cleanup).
 .keys/zai-opencode-key.txt
+
+# ~/.keys naming scheme: `<name>.key` for secrets, `<name>.age.key` for age identities.
+# dotfiles-key.txt is deliberately NOT listed: it is the live decryption identity and is
+# renamed by hand (mv ~/.keys/dotfiles-key.txt ~/.keys/dotfiles.age.key && chezmoi init).
+.keys/anthropic-key.txt
+.keys/openai-key.txt
+.keys/minimax-key.txt
+.keys/zai-claude-key.txt
+.keys/ovh-infrastructure.txt

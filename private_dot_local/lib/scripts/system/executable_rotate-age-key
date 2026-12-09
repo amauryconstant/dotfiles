@@ -46,8 +46,8 @@ _check_chezmoi() {
 }
 
 _check_encryption_key() {
-    if [[ ! -f "$KEYS_DIR/dotfiles-key.txt" ]]; then
-        ui_error "Encryption key not found at $KEYS_DIR/dotfiles-key.txt"
+    if [[ ! -f "$KEYS_DIR/dotfiles.age.key" ]]; then
+        ui_error "Encryption key not found at $KEYS_DIR/dotfiles.age.key"
         ui_info "Run 'chezmoi init' or retrieve key from Vaultwarden"
         exit 1
     fi
@@ -64,7 +64,7 @@ reencrypt_tree() {
     local src="$1" old_id="$2" new_rcpt="$3" backup="$4" f tmp
     while IFS= read -r -d '' f; do
         case "$f" in
-            _ai/* | */encrypted_private_dotfiles-key.txt.age) continue ;;
+            _ai/* | */encrypted_private_dotfiles.age.key.age) continue ;;
         esac
         mkdir -p "$backup/$(dirname "$f")"
         cp -p "$src/$f" "$backup/$f"
@@ -134,14 +134,13 @@ cmd_list() {
     local found_api=false
     while IFS= read -r -d '' file; do
         local name
-        name=$(basename "$file" .txt)
-        [[ "$name" == "dotfiles-key" ]] && continue
+        name=$(basename "$file" .key)
         found_api=true
         ui_key_value "Name" "$name"
         ui_key_value "Size" "$(_format_size "$file")"
         ui_key_value "Modified" "$(_format_date "$file")"
         ui_spacer
-    done < <(find "$KEYS_DIR" -name "*.txt" -not -name "dotfiles-key*" -print0 2>/dev/null | sort -z)
+    done < <(find "$KEYS_DIR" -maxdepth 1 -name "*.key" -not -name "*.age.key" -print0 2>/dev/null | sort -z)
 
     if [[ "$found_api" == "false" ]]; then
         ui_info "No API keys found in $KEYS_DIR"
@@ -152,9 +151,9 @@ cmd_list() {
     local recipient
     recipient=$(grep -o 'recipient: "[^"]*"' "$CHEZMOI_SOURCE/.chezmoi.yaml.tmpl" 2>/dev/null | cut -d'"' -f2 || echo "unknown")
     ui_key_value "Public Key" "$recipient"
-    if [[ -f "$KEYS_DIR/dotfiles-key.txt" ]]; then
-        ui_key_value "Private Key" "$KEYS_DIR/dotfiles-key.txt"
-        ui_key_value "Modified" "$(_format_date "$KEYS_DIR/dotfiles-key.txt")"
+    if [[ -f "$KEYS_DIR/dotfiles.age.key" ]]; then
+        ui_key_value "Private Key" "$KEYS_DIR/dotfiles.age.key"
+        ui_key_value "Modified" "$(_format_date "$KEYS_DIR/dotfiles.age.key")"
     fi
 
     # Restic
@@ -181,15 +180,15 @@ cmd_api() {
     if [[ -z "$keyname" ]]; then
         ui_error "Usage: rotate-age-key api <keyname>"
         local keys=()
-        while IFS= read -r f; do keys+=("$(basename "$f" .txt)"); done \
-            < <(find "$KEYS_DIR" -name "*.txt" -not -name "dotfiles-key*" -type f 2>/dev/null | sort)
+        while IFS= read -r f; do keys+=("$(basename "$f" .key)"); done \
+            < <(find "$KEYS_DIR" -maxdepth 1 -name "*.key" -not -name "*.age.key" -type f 2>/dev/null | sort)
         ui_list "Available keys:" "${keys[@]}"
         exit 1
     fi
 
-    local key_file="$KEYS_DIR/${keyname}.txt"
+    local key_file="$KEYS_DIR/${keyname}.key"
     local chezmoi_keys_dir="$CHEZMOI_SOURCE/private_dot_keys"
-    local source_file="$chezmoi_keys_dir/encrypted_private_${keyname}.txt.age"
+    local source_file="$chezmoi_keys_dir/encrypted_private_${keyname}.key.age"
 
     _check_chezmoi
     _check_encryption_key
@@ -198,8 +197,8 @@ cmd_api() {
     if [[ ! -f "$key_file" ]]; then
         ui_error "Key not found: $key_file"
         local keys=()
-        while IFS= read -r f; do keys+=("$(basename "$f" .txt)"); done \
-            < <(find "$KEYS_DIR" -name "*.txt" -not -name "dotfiles-key*" -type f 2>/dev/null | sort)
+        while IFS= read -r f; do keys+=("$(basename "$f" .key)"); done \
+            < <(find "$KEYS_DIR" -maxdepth 1 -name "*.key" -not -name "*.age.key" -type f 2>/dev/null | sort)
         ui_list "Available keys:" "${keys[@]}"
         exit 1
     fi
@@ -243,7 +242,8 @@ cmd_api() {
     printf '%s' "$new_value" > "$tmpfile"
 
     ui_step "Backing up old key"
-    local backup_file="$KEYS_DIR/backup-${keyname}-$(date +%Y-%m-%d-%H%M%S).txt"
+    mkdir -p "$KEYS_DIR/backups"
+    local backup_file="$KEYS_DIR/backups/${keyname}-$(date +%Y-%m-%d-%H%M%S).key"
     cp -p "$key_file" "$backup_file"
     chmod 600 "$backup_file"
     ui_success "Old key backed up: $backup_file"
@@ -256,7 +256,7 @@ cmd_api() {
     ui_step "Re-encrypting in chezmoi"
     chezmoi add --encrypt "$key_file"
 
-    local encrypted_file="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_${keyname}.txt.age"
+    local encrypted_file="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_${keyname}.key.age"
     if [[ ! -f "$encrypted_file" ]]; then
         ui_error "Encryption failed: $encrypted_file not found"
         exit 1
@@ -304,8 +304,8 @@ cmd_dotfiles() {
         exit 1
     fi
     local template="$CHEZMOI_SOURCE/.chezmoi.yaml.tmpl"
-    local old_id="$KEYS_DIR/dotfiles-key.txt"
-    local enc_dotfiles_key="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_dotfiles-key.txt.age"
+    local old_id="$KEYS_DIR/dotfiles.age.key"
+    local enc_dotfiles_key="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_dotfiles.age.key.age"
 
     # Step 1: Generate new post-quantum keypair (written to a fresh path)
     ui_step "Generating new post-quantum age keypair"
@@ -333,7 +333,8 @@ cmd_dotfiles() {
     # Step 2: Backup old private key
     local timestamp backup_key backup_hash
     timestamp=$(date +%Y%m%d-%H%M%S)
-    backup_key="$KEYS_DIR/dotfiles-key.backup-${timestamp}.txt"
+    mkdir -p "$KEYS_DIR/backups"
+    backup_key="$KEYS_DIR/backups/dotfiles-${timestamp}.age.key"
     ui_step "Backing up old private key"
     cp "$old_id" "$backup_key"
     chmod 600 "$backup_key"
@@ -415,7 +416,7 @@ cmd_dotfiles() {
     ui_subtitle "CRITICAL NEXT STEPS"
     ui_output "1. Update Vaultwarden with new private key:"
     ui_output "   rbw edit dotfiles-key"
-    ui_output "   (paste the contents of $KEYS_DIR/dotfiles-key.txt)"
+    ui_output "   (paste the contents of $KEYS_DIR/dotfiles.age.key)"
     ui_spacer
     ui_output "2. Commit changes:"
     ui_output "   cd $CHEZMOI_SOURCE"
@@ -424,7 +425,7 @@ cmd_dotfiles() {
     ui_output "   git push"
     ui_spacer
     ui_output "3. On other machines (rage >= 0.13 required):"
-    ui_output "   rbw sync && rbw get dotfiles-key > ~/.keys/dotfiles-key.txt"
+    ui_output "   rbw sync && rbw get dotfiles-key > ~/.keys/dotfiles.age.key"
     ui_output "   chezmoi init && chezmoi diff"
     ui_spacer
     ui_warning "Old key backup: $backup_key (SHA256: $backup_hash)"
@@ -563,7 +564,7 @@ _show_usage() {
         "restic            Rotate restic backup password + re-key repository"
     ui_list "Examples:" \
         "rotate-age-key list" \
-        "rotate-age-key api anthropic-key" \
+        "rotate-age-key api anthropic" \
         "rotate-age-key dotfiles" \
         "rotate-age-key restic"
 }
