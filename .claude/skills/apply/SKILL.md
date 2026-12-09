@@ -20,7 +20,7 @@ chezmoi diff
 
 Summarise **by area** (hypr, quickshell, themes, systemd/user, scripts, `.chezmoidata`, packages…), not file by file. Flag:
 
-- `modify_*` and generator entries — render with `chezmoi cat <target> >/dev/null` to prove they still render. Never print the output (opencode renders a decrypted key; a hook blocks it).
+- `modify_*` and generator entries — render with `chezmoi cat <target> >/dev/null` to prove they still render. Never print the output (a template that `decrypt`s renders the secret; a hook blocks it).
 - `encrypted_*` / `.age` targets — never read or diff their content.
 - `run_onchange_*` scripts whose hash input changed — name which will fire and what they do (`packages.yaml` → package sync; `mise.yaml` → `mise install`; …).
 - Nothing to apply (`chezmoi status` empty) → say so and stop.

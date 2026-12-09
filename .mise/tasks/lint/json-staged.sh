@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Exclude modify_* — these are Go-template generators (jq chokes on {{ }}),
-# and chezmoi cat on the opencode target emits a decrypted API key. This task
+# and chezmoi cat on a decrypting target emits the secret. This task
 # only ever touches the SOURCE file, but the exclusion stays absolute.
 staged_json=$(git diff --cached --name-only --diff-filter=ACM |
 	grep -E '\.(json|jsonc)$' |

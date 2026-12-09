@@ -23,7 +23,7 @@
 
 **Per-theme files** (each theme dir is a complete set):
 - **Desktop**: `ghostty.conf`, `hyprland.conf`, `hyprland.lua`
-- **CLI/TUI**: `bat.conf`, `broot.hjson`, `btop.theme`, `lazygit.yml`, `starship.toml` (palette fragment only), `yazi.toml`, `opencode.json`
+- **CLI/TUI**: `bat.conf`, `broot.hjson`, `btop.theme`, `lazygit.yml`, `starship.toml` (palette fragment only), `yazi.toml`
 - **Shell**: `colors.sh` — **the role layer**, 18 keys, read by gum-ui *and* by Quickshell's `Theme.qml`. Named by role (`GROUND_*`, `FILL_INERT`, `INK_*`, `SIGNAL_*`, `IDENTITY_*`), not by the module that spends the value; see Shell Script Integration below
 - **Docs**: `STYLE-GUIDE.md`
 - **Brand mark**: `icon.png` — **optional**, 128×128, drawn by the theme picker (see below)
@@ -315,7 +315,6 @@ the yin-yang won.
 | **broot** | `broot.hjson` | `~/.config/broot/skin.hjson` | File tree skin colors |
 | **btop** | `btop.theme` | `~/.config/btop/themes/color_theme.theme` | System monitor color scheme |
 | **lazygit** | `lazygit.yml` | `~/.config/lazygit/config.yml` | Git TUI theme colors |
-| **opencode** | `opencode.json` | `~/.config/opencode/themes/current.json` | TUI theme via custom JSON |
 | **starship** | `starship.toml` | `~/.config/starship.toml` (generated) | `[palettes.theme]`: prompt colors only |
 | **yazi** | `yazi.toml` | `~/.config/yazi/theme.toml` | File manager theme |
 
@@ -437,7 +436,7 @@ theme: three greps for a literal hex, a literal font name, and `fgSecondary` on 
 `theme-switcher` (in `lib/scripts/desktop/`) drives the full switch:
 1. Update `~/.config/themes/current` symlink
 2. Reload core apps (Hyprland, terminal, Quickshell)
-3. Call the `theme-apply-*` scripts for extended coverage: spotify, opencode, claude-code, gtk, qt, neovim (each silently skips if its app is absent)
+3. Call the `theme-apply-*` scripts for extended coverage: spotify, claude-code, gtk, qt, neovim (each silently skips if its app is absent)
 4. Trigger the `theme-change` user hook: `hook-runner theme-change $theme_name`
 
 Per-script behavior (e.g. Spotify's spicetify mapping) is documented in `lib/scripts/desktop/CLAUDE.md`.

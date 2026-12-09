@@ -115,20 +115,13 @@ fi
   - Runs **every** `theme-apply-*` in `desktop/` via a glob loop — a new one wires itself
   - Triggers the `theme-change` hook for user customization
 
-**theme-apply-\* scripts** (each silently skips if its app is absent): `theme-apply-spotify`, `theme-apply-opencode`, `theme-apply-claude-code`, `theme-apply-gtk`, `theme-apply-qt`, `theme-apply-neovim`, `theme-apply-starship`. Each reads `~/.config/themes/current` itself and writes only to its own app, so they are independent and run in glob order. Details for a few:
+**theme-apply-\* scripts** (each silently skips if its app is absent): `theme-apply-spotify`, `theme-apply-claude-code`, `theme-apply-gtk`, `theme-apply-qt`, `theme-apply-neovim`, `theme-apply-starship`. Each reads `~/.config/themes/current` itself and writes only to its own app, so they are independent and run in glob order. Details for a few:
 
 - `theme-apply-spotify` - Spotify theme integration
   - Maps theme to spicetify color scheme
   - Applies via `spicetify config` + `spicetify apply`
   - Optional: Skips if spicetify-cli not installed
   - Mappings: catppuccin, rosepine, gruvbox, solarized
-
-- `theme-apply-opencode` - opencode TUI theme integration
-  - Creates custom JSON theme files (one per theme)
-  - Symlinks current theme to `~/.config/opencode/themes/current.json`
-  - Updates opencode.jsonc via jaq: Sets `"theme": "current"`
-  - Silent failure if opencode not installed
-  - Mappings: semantic variables → opencode properties
 
 - `theme-apply-claude-code` - claude-code CLI theme integration
   - Maps light/dark themes to claude-code theme setting

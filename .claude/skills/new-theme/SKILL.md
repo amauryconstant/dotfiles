@@ -62,7 +62,7 @@ Several scripts hardcode exact theme names in `case` arms and will silently no-o
 bash scripts/check-registrations.sh <new-name>
 ```
 
-Reports ✅/❌ per file across: `theme-switcher`'s `theme_variant()` (**load-bearing** — GTK, Qt and Claude Code switch on its dark/light/other answer, and an unknown theme gets `other`), `theme-apply-spotify`, `dotfiles_theme.lua`'s theme map, `dark-mode.d`/`light-mode.d`'s `01-switch-theme.sh` (only relevant for irregular light↔dark name pairs — standard `-light`/`-dark` suffixes resolve generically), and `run_once_before_007_setup_default_theme.sh.tmpl` (low-priority — fresh-machine bootstrap only). `theme-apply-gtk`/`-qt`/`-claude-code` read the variant, and `-opencode`, `-neovim` are name-agnostic; none need a change.
+Reports ✅/❌ per file across: `theme-switcher`'s `theme_variant()` (**load-bearing** — GTK, Qt and Claude Code switch on its dark/light/other answer, and an unknown theme gets `other`), `theme-apply-spotify`, `dotfiles_theme.lua`'s theme map, `dark-mode.d`/`light-mode.d`'s `01-switch-theme.sh` (only relevant for irregular light↔dark name pairs — standard `-light`/`-dark` suffixes resolve generically), and `run_once_before_007_setup_default_theme.sh.tmpl` (low-priority — fresh-machine bootstrap only). `theme-apply-gtk`/`-qt`/`-claude-code` read the variant, and `-neovim` is name-agnostic; none need a change.
 
 ## Step 7: Validate
 

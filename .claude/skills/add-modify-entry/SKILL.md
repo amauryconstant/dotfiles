@@ -42,7 +42,7 @@ Worked examples in this repo:
 ## Step 4: Common validation
 
 - `chezmoi cat <target-path> > /dev/null` exits 0 → renders, executes, parses directives, merges cleanly.
-- **Never let `chezmoi cat` output reach a log, terminal scrollback that gets pasted elsewhere, or a commit message.** For `modify_opencode.jsonc` specifically, the rendered output contains a decrypted API key.
+- **Never let `chezmoi cat` output reach a log, terminal scrollback that gets pasted elsewhere, or a commit message.** A template that `decrypt`s renders the secret (the `claude/profiles/*.json.tmpl` ones); a hook blocks those.
 - ❌ Do NOT use `chezmoi execute-template` to validate a `modify_` entry: it fails permanently on native modify-templates (`.chezmoi.stdin` is never set when the template itself comes from stdin), and it silently *passes* on `chezmoi_modify_manager`-kind corruption (raw INI/JSON is a valid template with zero actions — it won't catch a broken directive).
 - Confirm the marker is still present after any hand-edit (native kind) or that the shebang line is intact (modify_manager kind) — losing either is what pre-commit's `chezmoi-sources` check regression-tests for.
 

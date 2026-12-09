@@ -68,37 +68,6 @@ Not themed by the desktop (`theme-apply-firefox` retired): each profile keeps it
 
 ---
 
-### opencode Theme Integration
-
-**Script**: `theme-apply-opencode`
-**Method**: Custom JSON theme files with symlink management
-**Status**: ✅ Fully integrated
-
-**Requirements**:
-- opencode installed via mise (v1.0.193+)
-- Theme JSON files in each theme directory
-
-**How it works**:
-- Script reads current theme from `~/.config/themes/current` symlink
-- Verifies theme has `opencode.json` file
-- Creates symlink: `~/.config/opencode/themes/current.json` → theme's opencode.json
-- Updates `opencode.jsonc` via jaq: Sets `"theme": "current"`
-- Silent failure if opencode not installed
-
-**Theme files**: `~/.config/themes/{variant}/opencode.json` (one per theme).
-
-**JSON structure**:
-- **defs**: semantic color variables (bg-primary, fg-primary, accent-*, etc.)
-- **theme**: opencode properties mapped to those semantic variables
-- Supports both light and dark variants via "light"/"dark" keys
-
-**Reload behavior**:
-- Theme applies to new opencode sessions only
-- Running instances keep old theme (TUI limitation)
-- User restarts opencode to see new theme
-
----
-
 ### claude-code CLI Theme Integration
 
 **Script**: `theme-apply-claude-code`

@@ -81,3 +81,12 @@
 # Firefox follows its own per-profile native themes now, not the desktop theme.
 .local/lib/scripts/desktop/theme-apply-firefox
 .config/themes/*/firefox-userChrome.css
+
+# opencode v2 keeps its TUI theme in cli.json (`system`, follows the terminal); the theme
+# script, the per-theme opencode.json and the symlink dir it fed are gone.
+.local/lib/scripts/desktop/theme-apply-opencode
+.config/themes/*/opencode.json
+.config/opencode/themes
+
+# zai key for opencode — opencode's provider block is gone (v2 cleanup).
+.keys/zai-opencode-key.txt

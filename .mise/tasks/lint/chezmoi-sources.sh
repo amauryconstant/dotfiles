@@ -120,8 +120,8 @@ for file in "${staged[@]}"; do
 	if [[ "$base" == modify_* ]]; then
 		if target=$(chezmoi target-path "$file" 2>/dev/null) &&
 			grep -qxF -- "$target" <<<"$managed_targets"; then
-			# Output is discarded deliberately: `chezmoi cat` on the opencode
-			# target emits a DECRYPTED API key on stdout. Never log or tee it.
+			# Output is discarded deliberately: `chezmoi cat` on a decrypting
+			# target emits the DECRYPTED secret on stdout. Never log or tee it.
 			if ! chezmoi cat "$target" >/dev/null 2>/tmp/chezmoi-cat-err.$$; then
 				echo "    ❌ $file"
 				echo "       generator failed to execute for target: $target"

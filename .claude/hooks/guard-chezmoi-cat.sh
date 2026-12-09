@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash): refuse an unredirected `chezmoi cat` of a secret-bearing target.
 #
-# `chezmoi cat` on opencode.jsonc renders a decrypted API key, and a transcript is a log
-# (.claude/rules/chezmoi-modify-entries.md). Validation form `chezmoi cat <t> >/dev/null`
-# is allowed; so is any target that is neither opencode nor an encrypted source.
+# `chezmoi cat` on a template that `decrypt`s (e.g. claude/profiles/*.json.tmpl) renders a
+# secret, and a transcript is a log (.claude/rules/chezmoi-modify-entries.md). Validation form
+# `chezmoi cat <t> >/dev/null` is allowed; so is any target that neither decrypts nor has an
+# encrypted source.
 set -u
 
 cmd=$(jq -r '.tool_input.command // empty' 2>/dev/null)
@@ -18,9 +19,12 @@ for arg in $rest; do
 	target=${arg//[\"\']/}
 	target=${target/#\~/$HOME}
 	secret=
-	[[ "$target" == *opencode* ]] && secret="opencode renders a decrypted API key"
-	if [[ -z "$secret" ]] && src=$(chezmoi source-path "$target" 2>/dev/null); then
-		[[ "$(basename "$src")" == encrypted_* || "$src" == *.age ]] && secret="source is encrypted"
+	if src=$(chezmoi source-path "$target" 2>/dev/null); then
+		if [[ "$(basename "$src")" == encrypted_* || "$src" == *.age ]]; then
+			secret="source is encrypted"
+		elif [[ -f "$src" ]] && grep -qE '\bdecrypt\b' -- "$src"; then
+			secret="template decrypts a secret"
+		fi
 	fi
 	if [[ -n "$secret" ]]; then
 		echo "Blocked: 'chezmoi cat $arg' would print secrets ($secret). Validate with '>/dev/null' instead." >&2
