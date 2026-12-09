@@ -1,11 +1,15 @@
 #!/bin/sh
 # clipboard-store - Filter clipboard before storing in cliphist
-# Layers: voxtype dictation → password manager windows → browser auth → terminal sessions → content scan
+# Layers: sensitive hint (clip, password managers) → voxtype dictation → password manager windows → browser auth → terminal sessions → content scan
 
 # `wl-paste --watch` pipes the clipboard to our stdin. Drain it before any early exit: past the
 # 64K pipe buffer an unread pipe blocks the source app (a Ghostty window froze on a long copy).
 # Trailing newlines are stripped by $(...).
 content=$(cat)
+
+# --- Layer 0a: source flagged the copy sensitive (wl-copy --sensitive, `clip`) ---
+# wl-paste --watch sets CLIPBOARD_STATE from the offered MIME types.
+if [ "${CLIPBOARD_STATE:-}" = "sensitive" ]; then exit 0; fi
 
 # --- Layer 0: voxtype dictation (marker touched by voxtype pre_output_command) ---
 marker="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/voxtype-output"

@@ -1,5 +1,5 @@
 # Zsh function: clip
-# Copy content to clipboard (wl-copy), bypassing clipboard history
+# Copy content to clipboard (wl-copy --sensitive), kept out of cliphist history
 
 setopt EXTENDED_GLOB
 
@@ -98,10 +98,9 @@ clip() {
     content="${(j:$'\n':)extracted_lines}"
   fi
 
-  pkill -f 'wl-paste --watch.*clipboard-store' 2>/dev/null
-  printf '%s' "$content" | wl-copy
-  { wl-paste --watch ~/.local/lib/scripts/media/clipboard-store &>/dev/null & } 2>/dev/null
-  disown %% 2>/dev/null
+  # --sensitive makes wl-paste --watch export CLIPBOARD_STATE=sensitive, which
+  # media/clipboard-store honours by skipping cliphist. No watcher restart needed.
+  printf '%s' "$content" | wl-copy --sensitive
 
   printf 'Copied.\n' >&2
 }

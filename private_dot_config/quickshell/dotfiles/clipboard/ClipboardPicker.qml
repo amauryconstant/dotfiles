@@ -11,7 +11,7 @@ import QtQuick
 // the same interaction" -- so it is PickerSurface with a different source.
 //
 // 🚨 Fronts cliphist; does NOT replace it. The store already exists, and
-// media/clipboard-store is a four-layer secret filter in front of it (password
+// media/clipboard-store is a five-layer secret filter in front of it (the sensitive hint, password
 // manager windows, browser auth pages, terminal ssh/sudo/gpg/pass titles, then
 // a gitleaks scan) wired to `wl-paste --watch` in hypr/conf/autostart. That is
 // page 11's sensitive-source policy, implemented better than the page states

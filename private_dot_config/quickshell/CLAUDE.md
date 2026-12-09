@@ -335,8 +335,8 @@ user read and the fuzzy match hit.
 
 ## Clipboard — `clipboard/ClipboardPicker.qml`
 
-**Fronts `cliphist`; does not replace it.** `media/clipboard-store` is a four-layer secret filter
-(password-manager windows, browser auth pages, terminal `ssh`/`sudo`/`gpg`/`pass` titles, then a
+**Fronts `cliphist`; does not replace it.** `media/clipboard-store` is a five-layer secret filter
+(the `CLIPBOARD_STATE=sensitive` hint, password-manager windows, browser auth pages, terminal `ssh`/`sudo`/`gpg`/`pass` titles, then a
 `gitleaks stdin` scan) already wired to `wl-paste --watch`. That is page 11's sensitive-source
 policy, implemented better than the page states it.
 
