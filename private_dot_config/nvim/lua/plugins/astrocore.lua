@@ -20,6 +20,9 @@ return {
         splitbelow = true,   -- new horizontal splits open below
         undofile = true,     -- persist undo history across sessions
         undolevels = 10000,  -- large undo history (VS Code-like)
+        -- AstroNvim list_extends vim.opt.diffopt:get(), a dict on nvim 0.13 -> mixed table, setup fails.
+        -- Plain string replaces it (nvim 0.13 defaults + AstroNvim's histogram/linematch:60)
+        diffopt = "internal,filler,closeoff,indent-heuristic,inline:char,algorithm:histogram,linematch:60",
         -- terminal title: cwd only (default %t leaks toggleterm buffer names like "30892:lazygit ;#toggleterm#101")
         titlestring = "nvim: %{fnamemodify(getcwd(), ':t')}",
       },
