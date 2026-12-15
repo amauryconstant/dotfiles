@@ -6,7 +6,7 @@
 # Usage: Called by git during merge operations on .tmpl files
 # Args: %O (ancestor) %A (current) %B (other) %L (conflict-marker-size) %P (pathname)
 
-set -euo pipefail
+set -eu
 
 # Arguments from git
 ancestor="$1" # %O - common ancestor version
