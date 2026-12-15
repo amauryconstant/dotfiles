@@ -53,7 +53,10 @@ max_concurrency = 5
 # Additional git repositories to pull
 repos = [
     "~/.local/share/chezmoi",
-    "~/Projects/**/*"
+    # Single-level globs only: `**/*` walks every node_modules (alchemy ~670k entries) and looks hung
+    "~/Projects/*",
+    "~/Projects/_external/*",
+    "~/Projects/_ringstone/*"
 ]
 # Arguments to pass Git when pulling repositories
 arguments = "--rebase --autostash --prune"
