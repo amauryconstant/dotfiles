@@ -1,7 +1,7 @@
 # Omarchy Integration Backlog
 
 Living actionable backlog. Updated by `/omarchy-changes`.
-Last updated: 2026-11-05 (through v4.5.0). Trimmed to outstanding work 2026-09-21.
+Last updated: 2026-12-17 (through v4.6.1). Trimmed to outstanding work 2026-09-21.
 
 **Legend**: `[ ]` pending · `[x]` done · `[SKIPPED]` out of scope · `[REOPENED]` was skipped, premise no longer holds
 
@@ -21,6 +21,8 @@ main failure mode when this plan is rewritten.
 
 >
 > **v4.0.5 / v4.0.6 / v4.5.0 context**: Two stabilization patches and the large `quattro` merge (1402 commits, 4426 files). Almost all of it is Omarchy-internal and skipped: the signed-OPR / pacman-priority work, `omarchy-power-profiles-daemon`, the plugin and agents-panel expansion, Omasnap/OWE/Elsewhen/Superwhisper, per-monitor workspaces (we run hyprsplit), titlebar floating mode, ARM/Snapdragon/N1x hardware. Three currents transfer. First, **audits that came back clean**: the lock service's stale `locked` property binding (v4.0.6 `currentlyLocked()`) is already designed around in our `lock/LockScreen.qml`; the hybrid-NVIDIA `LIBVA_DRIVER_NAME`/`__GLX_VENDOR_LIBRARY_NAME` gating (v4.0.5) is already desktop-only in `uwsm/env.tmpl`; the Qt 6.12 type-name shadowing fix (`Color` -> `Commons.Color`) does not apply because none of our singletons is named like a Qt type, and Qt 6.12.0 is what runs here. Second, **a boot-robustness fix** (`systemd.tty.term.console=dumb`, P3). Third, **small refinements** to already-tracked items (LUKS keymap, FUSE-on-resume, low-battery toast, Alt+Tab backwards, Chromium flags, `dua-cli`).
+
+> **v4.5.0 rcs / v4.6.0 / v4.6.1 context**: Two rc cycles and two finals (the rc tags are ancestors of their finals; `v4.5.0-rc1` and `v4.6.0-rc1` are essentially empty, so rc content is folded into the finals). v4.6.0 (1472 commits) is overwhelmingly Omarchy-internal and skipped: the **boot-stack replacement** (systemd-boot with snapshot boot, opt-in Secure Boot, `omarchy-splash` replacing Plymouth, greetd replacing SDDM, Limine migration), the **default-app swaps** (Files, Papers, Plain, Omaview, Chrome), the agents/local-models panels, dock and floating titlebars, region/China edition, and the large hardware-enablement wave (Snapdragon, Surface, ASUS, HP, Dell, T2/Apple Silicon). v4.6.1 is a stabilization pass over the same. **No P1 arrives.** Audits that came back clean: VRR-off and `allow_tearing`-off are already our posture (`conf/general.lua` has `allow_tearing = false`, nothing sets `vrr`); our `ClockWidget.qml` / `LockContent.qml` use Quickshell's native `SystemClock` (minute precision), not a hand-rolled `Timer`, so the rc3 DST-fold log flood does not apply; the lid-bind rewrite (`omarchy-system-lid-open`) is theirs, our `lid-toggle` already owns the binds; the `SAL_USE_VCLPLUGIN=qt6` revert is moot (never set). The transferable currents are small: **desktop memory/sysctl tuning** (P3), **idle-inhibit by game tag** (P3), **hide the cursor while typing** (P3), **notifications silenced under a fullscreen window** (P3), and refinements to the weather, lid, mise-shim, Chromium-flag, udiskie and battery-toast items.
 
 ---
 
@@ -180,7 +182,7 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 
 ---
 
-### Weather in the bar, with pinnable location (v3.8.0, v4.0.0)
+### Weather in the bar, with pinnable location (v3.8.0, v4.0.0, v4.5.0-rc2, v4.6.0)
 
 **What**: A `custom/weather` module polls a weather script and shows current conditions in the bar, with a notification binding for the full report. v4.0.0 adds a **forecast panel and a location that can be pinned to a chosen place instead of IP geolocation** — worth building in from the start rather than retrofitting, since IP geolocation is wrong on VPN/Tailscale. The CSS block and config comment are present in the fallback Waybar files, which no longer deploy — this is a Quickshell widget now.
 **Target files**: new `private_dot_config/quickshell/dotfiles/bar/widgets/WeatherWidget.qml` + a popover payload under `bar/popovers/`, new `private_dot_local/lib/scripts/desktop/executable_weather-status`
@@ -192,20 +194,23 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 - [ ] Draw it as a `BarWidget` (icon + label), with the forecast as a `BarPopover` payload beside the other seven — no new chrome
 - [ ] Add `Super+Ctrl+Alt+W` binding to show the full weather notification
 - [ ] Poll on a 60s `Timer` and cache the response, so a shell restart does not re-hit the API
+- [ ] Robustness lessons from v4.6.0: keep the configured units when the primary provider is down (#21397); send a descriptive `User-Agent` to Open-Meteo to avoid a 403 (#19133); refuse coordinates off the globe (|lat| > 90, |lon| > 180) from the pinned-location file
 
 ---
 
-### Lid / clamshell display handling (v3.6.0, v4.0.0, v4.0.1)
+### Lid / clamshell display handling (v3.6.0, v4.0.0, v4.0.1, v4.6.0, v4.6.1)
 
 **What**: Internal display auto-toggles via Hyprland `bindl` on `switch:on:Lid Switch` / `switch:off:Lid Switch`, with idempotent scale recovery on clamshell transitions. Laptop-gated. Implemented as `desktop/executable_lid-toggle` + `conf/bindings/hardware.conf.tmpl`/`.lua.tmpl`, including the v4.0.1 output-name validation fix.
 **Target files**: `private_dot_config/hypr/conf/bindings/hardware.conf.tmpl` + `.lua.tmpl`, `private_dot_local/lib/scripts/desktop/executable_lid-toggle`
 **Effort**: Medium
 
 - [ ] Manual end-to-end test: real lid close/open cycle on hardware (not yet done — functional logic verified with mocked `hyprctl`/`jaq` output instead)
+- [ ] v4.6.0/v4.6.1: lid-open now also wakes the display and the lock screen (#21163); sleep/lid lock is skipped under passwordless login. Check that `lid-toggle open` leaves DPMS on and the Quickshell lock screen visible after a suspend-on-lid resume
+- [ ] Omarchy moved to logind-driven clamshell (#20692) and bound extra switch devices (`gpio-keys`, Apple SMC, `cros_ec_buttons`); only worth mirroring if `hyprctl devices` here lists a second lid switch name
 
 ---
 
-### `mise activate bash --shims` in uwsm/env (v3.4.2)
+### `mise activate bash --shims` in uwsm/env (v3.4.2, v4.6.0)
 
 **What**: The `--shims` flag ensures mise-managed tools are available in non-interactive Wayland session environments (e.g. apps launched from Hyprland that don't spawn a login shell). File created and set.
 **Target files**: `private_dot_config/uwsm/env`
@@ -213,6 +218,7 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 **Note**: v4.0.0 moves this to a package-owned `/usr/share/uwsm/env.d/10-omarchy` — not applicable to us; `~/.config/uwsm/env` remains the right home for our copy.
 
 - [ ] Verify mise-managed tools (e.g. node, ruby) are visible to Wayland-launched apps
+- [ ] v4.6.0 (#20430) puts mise shims *ahead* of system binaries in login shells and SSH commands, so a system `node`/`python` cannot shadow the pinned one; check `PATH` order in our `uwsm/env` and the zsh login path (`command -v node` should resolve to a mise shim from both a Wayland-launched app and an `ssh host cmd`)
 
 ---
 
@@ -266,15 +272,18 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 
 ---
 
-### zram swap tuning (v4.0.0)
+### zram swap tuning and desktop memory/sysctl defaults (v4.0.0, v4.6.0)
 
-**What**: zram left at kernel defaults makes large machines reach for the hibernation swapfile earlier than necessary. Omarchy ships a `zram-generator.conf.d` drop-in. We configure hibernation (`boot.hibernation.enabled`) but do not tune zram.
+**What**: zram left at kernel defaults makes large machines reach for the hibernation swapfile earlier than necessary. Omarchy ships a `zram-generator.conf.d` drop-in. We configure hibernation (`boot.hibernation.enabled`) but do not tune zram. v4.6.0 widens this into a memory-and-latency tuning set (#20729, #20414, #20033, #20420): zram capped at 8 GiB with `lzo-rle` and a lower swappiness, a `sysctl.d` drop-in (`kernel.split_lock_mitigate=0` with a `-` prefix so unsupported CPUs ignore it, `vm.stat_interval=10`, `net.ipv4.tcp_slow_start_after_idle=0`, `net.ipv4.tcp_notsent_lowat=131072`, 16 MiB `rmem_max`/`wmem_max`/`tcp_wmem`), THP set to `madvise`, a journald size cap, an NMI-watchdog-off drop-in, and Btrfs `noatime,compress=zstd:1` fstab options. **Checked here 2026-12-17: none of it exists** — no `sysctl.d`, `zram`, `swappiness` or `SystemMaxUse` appears anywhere under `.chezmoiscripts/` or `.chezmoidata/`. Hibernation sizing (script 005) is the constraint that makes zram changes non-trivial.
 **Target files**: `.chezmoiscripts/run_once_after_006_configure_boot_system.sh.tmpl`, `.chezmoidata/boot.yaml`
 **Effort**: Medium
-**Adapt from**: `default/systemd/zram-generator.conf.d/90-omarchy.conf`, `etc/tmpfiles.d/omarchy-zswap.conf`
+**Adapt from**: `default/systemd/zram-generator.conf.d/90-omarchy.conf`, `etc/tmpfiles.d/omarchy-zswap.conf`, `etc/sysctl.d/99-omarchy-desktop.conf`, `etc/sysctl.d/99-omarchy-nmi-watchdog.conf`
 
 - [ ] Check current zram size (`zramctl`) and whether `zram-generator` is even installed
 - [ ] If adopting: size zram relative to RAM and confirm it does not conflict with the hibernation resume offset already configured in script 005
+- [ ] Take the sysctl set as one lifecycle-script-written drop-in (`/etc/sysctl.d/99-dotfiles-desktop.conf`), item by item: the network buffer values only help bulk transfers over fast links, `split_lock_mitigate=0` trades a safety net for game latency, `nmi_watchdog=0` saves laptop power but removes a hard-lockup detector — decide each, do not import the file wholesale
+- [ ] Btrfs `noatime` + `compress=zstd:1`: check `findmnt -t btrfs` first; Timeshift snapshots and our existing fstab are the interaction to verify before touching mount options
+- [ ] Journald cap (`SystemMaxUse=`) is the cheapest, safest member of the set — consider it alone first
 
 ---
 
@@ -329,7 +338,7 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 
 ---
 
-### `udiskie` automount for removable drives (v4.0.0)
+### `udiskie` automount for removable drives (v4.0.0, v4.6.0)
 
 **What**: Automounting of removable drives, added as a default in v4.0.0. We have no automount today — USB sticks require manual mounting.
 **Target files**: `.chezmoidata/packages.yaml`, `private_dot_config/hypr/conf/autostart.conf` + `.lua`
@@ -338,6 +347,7 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 - [ ] Add `udiskie` to `packages.yaml`
 - [ ] Autostart `udiskie --tray --notify` (or `--no-tray`) from Hyprland autostart
 - [ ] Confirm it does not conflict with Thunar's own `gvfs`-based mounting
+- [ ] v4.6.0 dropped Python `udiskie` for a lightweight UDisks2 automounter (#20412) and retries a mount until UDisks2 allows it (#21151). Not a reason to drop the idea here, only to note that `udiskie` pulls a Python dependency; the `udisks2` service itself is the real requirement
 
 ---
 
@@ -365,7 +375,7 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 
 ---
 
-### Chromium-based browsers pinned to gnome-libsecret (v4.0.0, v4.0.5)
+### Chromium-based browsers pinned to gnome-libsecret (v4.0.0, v4.0.5, v4.6.0)
 
 **What**: Chromium password-store backend autodetection can silently fail and log you out. Omarchy pins `--password-store=gnome-libsecret`. We have `gnome-keyring` installed; primary browser is Firefox, so this only matters for Chromium usage.
 **Target files**: `private_dot_config/chromium-flags.conf` (new)
@@ -374,6 +384,7 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 - [ ] Only act if Chromium is in regular use
 - [ ] Add `--password-store=gnome-libsecret` to a managed `chromium-flags.conf`
 - [ ] v4.0.5 also appends `--no-default-browser-check` to the same file, to stop browsers nagging to become default — add it alongside
+- [ ] v4.6.0 enables hardware video decode/encode for the Chromium family (#20376); if we ship a `chromium-flags.conf`, evaluate `--enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoEncoder` against this NVIDIA setup (VA-API on proprietary NVIDIA is the unreliable part — test, do not assume)
 
 ---
 
@@ -474,11 +485,12 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 
 ---
 
-### `imv` trash-on-delete (v4.0.0)
+### `imv` trash-on-delete (v4.0.0, v4.6.0)
 
 **What**: `imv` deletions go to trash instead of being unlinked, and `Ctrl+E` opens the image in the annotator. We have `imv` installed but no managed config.
 **Target files**: `private_dot_config/imv/config` (new)
 **Effort**: Low
+**Note**: v4.6.0 retires `imv` and `mpv` upstream in favour of its own Omaview app; irrelevant to us, `imv` stays ours.
 
 - [ ] Create a managed `imv` config binding delete to `gio trash` rather than `rm`
 - [ ] Add `Ctrl+E` → open in `satty`
@@ -582,13 +594,14 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 
 ---
 
-### Battery notification persistence (v1.10.0, v4.5.0)
+### Battery notification persistence (v1.10.0, v4.5.0, v4.5.0-rc2)
 
 **What**: Omarchy tested battery notification persistence at 30 seconds; v4.5.0 ships it as a 30s low-battery toast in its own notification engine. Our notifications are ours now: `Config.qml.tmpl` has `notifTimeoutMs: 5000` / `notifTimeoutLowMs: 3000`, so a low-battery warning vanishes in 3s. (The old `swaync/` target is retired.)
 **Target files**: `private_dot_config/quickshell/dotfiles/Config.qml.tmpl`, the low-battery sender under `private_dot_local/lib/scripts/`
 **Effort**: Low
 
 - [ ] Find the low-battery notification sender and confirm it is `critical` urgency; decide whether it should bypass the 3s low-urgency timeout (a critical toast that sticks until dismissed is closer to Omarchy's 30s)
+- [ ] rc2 clarifies the shape: a *normal* toast auto-dismissed at 30s, not a sticky critical one; "Fully charged" wording for the 100% notice
 
 ---
 
@@ -604,7 +617,7 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 
 ---
 
-### Captive-portal detection and sign-in (v4.5.0)
+### Captive-portal detection and sign-in (v4.5.0, v4.5.0-rc2)
 
 **What**: The network panel detects a captive portal and offers a sign-in action. We have `bar/popovers/NetworkPopover.qml` but nothing that notices a Wi-Fi network held behind a login page. Laptop-relevant only.
 **Target files**: `private_dot_config/quickshell/dotfiles/bar/popovers/NetworkPopover.qml`, `private_dot_local/lib/scripts/network/`
@@ -614,6 +627,7 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 - [ ] Prefer NetworkManager's connectivity state (`nmcli networking connectivity` = `portal`) over polling a third-party URL
 - [ ] Surface it as one popover row that opens the portal URL in the browser; no new chrome
 - [ ] Gate on `chassisType` laptop
+- [ ] rc2 fixed their sign-in flow in `default/hypr/apps/captive-portal.lua` (a dedicated window rule for the portal browser) — if we open the portal in a window, float it so it is not tiled into a workspace
 
 ---
 
@@ -637,6 +651,67 @@ This directly parallels our 24-semantic-variable architecture (`colors.sh` with 
 
 - [ ] Grep our scripts for variables fed from picker output, notification payloads, window titles or clipboard into command arguments; add `--` where the command supports it
 - [ ] Do not blanket-edit: `--` is wrong for commands that take options after operands
+
+---
+
+### Idle inhibit for games via a `game` tag (v4.6.0, v4.6.1)
+
+**What**: Omarchy removed per-class `idle_inhibit = "fullscreen"` from its `steam_app_*` and `steam-game` rules and applies it to a `game` tag instead; `steam_proton` windows (and Proton games launched outside Steam, #21283) get the tag, so one rule covers every launcher. Ours is the older shape and is commented out: `conf/windowrules.conf` has `# windowrule = match:class steam_app_, idle_inhibit fullscreen` (no live rule), so a fullscreen game does not stop the idle lock/DPMS timeout. Only matters if games are run here.
+**Target files**: `private_dot_config/hypr/conf/windowrules.conf` + `.lua`
+**Effort**: Low
+**Adapt from**: `default/hypr/apps/games.lua`, `default/hypr/apps/steam.lua` (v4.6.0/v4.6.1)
+
+- [ ] Only act if games are played on this machine
+- [ ] Tag `steam_app_.*`, `gamescope` and Proton windows as `game`, then one `{ tag = "game" }` rule with `idle_inhibit = fullscreen`; write it in the Lua file, mirror into `.conf` only while the pair still exists
+- [ ] Do not copy the rest of the games rule set (float Proton windows, tile Steam's main window): that is a layout preference, not a defect
+
+---
+
+### Hide the cursor while typing (v4.6.1)
+
+**What**: Omarchy's default Hyprland config sets `cursor.inactive_timeout` to 2 s (restoring it afterwards if the user had 0), so the pointer disappears while typing. `grep -rn inactive_timeout private_dot_config/hypr/` finds nothing here. Pairs with `hide_on_key_press`, which is the more direct setting for the same annoyance.
+**Target files**: `private_dot_config/hypr/conf/general.lua` (or the `cursor` block wherever it lives)
+**Effort**: Low
+
+- [ ] Check which `cursor = { ... }` block exists in `conf/*.lua`, and add `inactive_timeout = 2` (or `hide_on_key_press = true`) to it
+- [ ] Verify Hyprland 0.56 still accepts the key via `Hyprland --verify-config`; the Lua key name is the check, not the `.conf` name
+
+---
+
+### Notifications silenced under a fullscreen window (v4.6.0)
+
+**What**: Omarchy's notification engine holds toasts back while a fullscreen window is focused (#20587), so a movie or game is not covered by popups; they land in history instead. Our `Notifications.qml` has a `dnd` flag and filters `transient` under it, but nothing keys off fullscreen. Because we own the shell, this is a policy decision rather than a port.
+**Target files**: `private_dot_config/quickshell/dotfiles/Notifications.qml`, `notifications/NotificationPopups.qml`
+**Effort**: Medium
+**Adapt from**: `shell/plugins/notifications/` in the omarchy checkout (v4.6.0 tag)
+
+- [ ] Decide the policy first: suppress the *popup* only (keep the tracked history entry, never `expire()`/`dismiss()` — the file's own header documents why), and let `critical` urgency through
+- [ ] Read fullscreen state from the Hyprland singleton (`activeToplevel`/workspace `hasFullscreen`) rather than polling `hyprctl`
+- [ ] Verify with five `notify-send` toasts against a fullscreen window: unread count rises, no popup shows
+
+---
+
+### Notification action buttons on captures (v4.5.0-rc2, v4.5.0-rc3)
+
+**What**: Saved screenshots announce Open/Edit buttons; screen recordings show Open and "Cut" (trim) buttons; a yt-dlp download toast offers Open and Cut. Our screenrecord toast already has an open action; screenshots do not. Edit would be `satty`, which we already ship. Related keyboard-driven toast control (`Super+Ctrl+comma`) is a binding change and sits against the no-new-keybindings preference.
+**Target files**: `private_dot_local/lib/scripts/media/executable_screenshot`, `private_dot_local/lib/scripts/desktop/executable_screenrecord`
+**Effort**: Low
+**Adapt from**: `bin/omarchy-capture-screenrecording`, `bin/omarchy-notification-send`
+
+- [ ] Add `--action` buttons to the screenshot notification: Open (xdg-open) and Edit (`satty -f`)
+- [ ] Reuse the existing action handling in the screenrecord script; a Cut button only if the `video-trim` helper from the transcode item lands
+- [ ] Confirm our Quickshell popups render notification actions at all before adding any
+
+---
+
+### HDR fullscreen stays SDR, `no_donation_nag` (v4.5.0-rc3)
+
+**What**: Two Hyprland defaults: `render = { cm_auto_hdr = 0 }` keeps an HDR display in SDR when a window goes fullscreen (#17157), and `no_donation_nag = true` silences the support popup (#17153). Neither key appears under `private_dot_config/hypr/`.
+**Target files**: `private_dot_config/hypr/conf/general.lua`, `private_dot_config/hypr/conf/env.lua` (or the file that carries `ecosystem`/`render`)
+**Effort**: Low
+
+- [ ] `cm_auto_hdr` only matters on an HDR-capable monitor driven in HDR mode; check with `hyprctl monitors` before adding it
+- [ ] `no_donation_nag` is cosmetic; add it only if the popup has actually appeared
 
 ---
 
@@ -731,4 +806,11 @@ evaluation and the accepted-risk decision on sudoless Docker.
 | v4.0.4 | `_research/omarchy/OMARCHY_v4.0.4.md` | 2026-09-17 |
 | v4.0.5 | `_research/omarchy/OMARCHY_v4.0.5.md` | 2026-11-05 |
 | v4.0.6 | `_research/omarchy/OMARCHY_v4.0.6.md` | 2026-11-05 |
+| v4.5.0-rc1 | `_research/omarchy/OMARCHY_v4.5.0-rc1.md` | 2026-12-17 |
+| v4.5.0-rc2 | `_research/omarchy/OMARCHY_v4.5.0-rc2.md` | 2026-12-17 |
+| v4.5.0-rc3 | `_research/omarchy/OMARCHY_v4.5.0-rc3.md` | 2026-12-17 |
 | v4.5.0 | `_research/omarchy/OMARCHY_v4.5.0.md` | 2026-11-05 |
+| v4.6.0-rc1 | `_research/omarchy/OMARCHY_v4.6.0-rc1.md` | 2026-12-17 |
+| v4.6.0-rc2 | `_research/omarchy/OMARCHY_v4.6.0-rc2.md` | 2026-12-17 |
+| v4.6.0 | `_research/omarchy/OMARCHY_v4.6.0.md` | 2026-12-17 |
+| v4.6.1 | `_research/omarchy/OMARCHY_v4.6.1.md` | 2026-12-17 |
