@@ -1,0 +1,30 @@
+#!/usr/bin/env sh
+
+# Script: split-toggle
+# Purpose: Toggle the dwindle split direction and notify the new mode
+# Requirements: hyprctl, jaq, notify-send
+# Why size compare: Hyprland exposes no split orientation, so infer it from how
+# the active window's size changes when the split flips.
+
+size() { hyprctl activewindow -j | jaq -r '"\(.size[0]) \(.size[1])"'; }
+
+read -r w0 h0 <<EOF2
+$(size)
+EOF2
+
+hyprctl dispatch 'hl.dsp.layout("togglesplit")' >/dev/null 2>&1 || exit 1
+sleep 0.15
+
+read -r w1 h1 <<EOF2
+$(size)
+EOF2
+
+if [ "$w1" -gt "$w0" ] || [ "$h1" -lt "$h0" ]; then
+    mode="Stacked (top / bottom)"
+elif [ "$h1" -gt "$h0" ] || [ "$w1" -lt "$w0" ]; then
+    mode="Side by side (left / right)"
+else
+    mode="No split to toggle"
+fi
+
+notify-send "Split direction" "$mode" -t 1500

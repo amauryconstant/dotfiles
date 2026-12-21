@@ -27,7 +27,7 @@ o.bind("SUPER + SHIFT + down", "Move window down", hl.dsp.window.move({ directio
 -- Toggle split orientation (side-by-side <-> stacked): Super + Y
 -- movewindow only moves toward an existing neighbor; flip the split first,
 -- then Super + Shift + Up/Down reorders the stack.
-o.bind("SUPER + Y", "Toggle split direction", hl.dsp.layout("togglesplit"))
+o.bind("SUPER + Y", "Toggle split direction", "~/.local/lib/scripts/desktop/split-toggle")
 
 -- Cycle grouped (tabbed) windows: Super + Ctrl + H/L
 o.bind("SUPER + CTRL + h", "Previous in group", hl.dsp.group.prev())
