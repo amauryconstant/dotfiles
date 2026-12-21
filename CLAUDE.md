@@ -105,6 +105,8 @@ chezmoi_modify_manager --help-syntax     # modify_manager directives are non-obv
 
 **Commit only through the `commit` skill.** `.claude/hooks/require-commit-skill.sh` blocks `git commit` until the session has invoked it (Skill tool or typed `/commit`); one invocation covers the rest of the session.
 
+**Worktrees & branches.** Work in the main checkout on `main` (`.claude/settings.json` sets `worktree.bgIsolation: "none"`, `baseRef: "head"`). The chezmoi source is the single source of truth; `chezmoi diff/apply` never see a worktree. Worktrees/branches are fine for research or testing: name keepers `research/*` or `test/*`. Any other worktree/branch work is merged into `main` **in the same session** (ff-only, or cherry-pick if main moved), then `git worktree remove <path>` + `git branch -d <branch>`. The `Stop` hook (`.claude/hooks/unmerged-worktrees.sh`) blocks ending with unmerged work. Chezmoi commands inside a worktree need `--source "$PWD"` (see `.claude/rules/chezmoi-chassis.md`).
+
 Recovery: `git checkout HEAD~1 && chezmoi apply` reverts to the prior committed state. For a clobbered generator: `git checkout HEAD -- <path>`. For merge conflicts see `private_dot_config/git/CLAUDE.md`; for the template merge driver see `.scripts/CLAUDE.md`.
 
 ### Lint & Format (mise)

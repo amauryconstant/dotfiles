@@ -143,6 +143,10 @@
       "Bash(age:*)"
     ]
   },
+  "worktree": {
+    "bgIsolation": "none",
+    "baseRef": "head"
+  },
   "env": {
     "PONYTAIL_DEFAULT_MODE": "full",
     "PONYTAIL_SUBAGENT_MATCHER": "^(?!.*(investigator|reviewer|researcher|explore|guide|statusline|plan-updater))"
@@ -181,6 +185,17 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/require-commit-skill.sh mark",
             "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/unmerged-worktrees.sh",
+            "timeout": 10
           }
         ]
       }
