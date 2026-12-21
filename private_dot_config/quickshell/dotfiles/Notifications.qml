@@ -66,15 +66,24 @@ Singleton {
         // older than anything that has arrived since the shell started.
         return [...all, ...root.restored].slice(0, Config.notifHistoryMax);
     }
-    readonly property int unread: root.history.length
+    // 🚨 Needs the user: critical, carries actions, or asked to be resident.
+    // These never expire by themselves. Everything else is dismissable and
+    // leaves history after a TTL (see ttl()). The bell counts only the first
+    // kind, so a stream of status pings no longer lights it.
+    readonly property list<var> attention: root.history.filter(n => root.keeps(n))
+    readonly property list<var> recent: root.history.filter(n => !root.keeps(n))
+    readonly property int unread: root.attention.length
 
-    // Groups history entries by app into one card each, so three messages from
+    readonly property list<var> attentionGroups: root.groupsOf(root.attention)
+    readonly property list<var> recentGroups: root.groupsOf(root.recent)
+
+    // Groups entries by app into one card each, so three messages from
     // one app read as one stack with a count, the way pan-a draws it. Order is
     // preserved: a group sorts where its NEWEST member sat.
-    readonly property list<var> groups: {
+    function groupsOf(entries: var): var {
         const out = [];
         const byApp = {};
-        for (const n of root.history) {
+        for (const n of entries) {
             const key = root.appKey(n);
             if (byApp[key] !== undefined) {
                 out[byApp[key]].rest.push(n);
@@ -107,6 +116,31 @@ Singleton {
                 });
         }
         return expanded;
+    }
+
+    // Must the user act on this? A restored snapshot carries the verdict it
+    // had when saved (`keep`): its actions are gone, so recomputing would turn
+    // a Slack message into a dismissable one across a restart.
+    function keeps(notification: var): bool {
+        if (notification.keep !== undefined)
+            return notification.keep;
+        return notification.urgency === NotificationUrgency.Critical || (notification.actions?.length ?? 0) > 0 || !!notification.resident;
+    }
+
+    // A status ping: low urgency, or the sender asked for a short timeout.
+    // Its popup was its whole life, so it leaves history with the popup.
+    function ephemeral(notification: var): bool {
+        if (notification.urgency === NotificationUrgency.Low)
+            return true;
+        const t = notification.expireTimeout ?? -1;
+        return t > 0 && t <= Config.notifEphemeralMaxMs;
+    }
+
+    // How long after arrival a notification stays in history; 0 = never.
+    function ttl(notification: var): int {
+        if (root.keeps(notification))
+            return 0;
+        return root.ephemeral(notification) ? Config.notifEphemeralTtlMs : Config.notifHistoryTtlMs;
     }
 
     // 🚨 `notify-send` reports ITS OWN name as appName, so timeshift, the
@@ -157,6 +191,8 @@ Singleton {
                     appIcon: n.appIcon ?? "",
                     image: n.image ?? "",
                     urgency: n.urgency,
+                    expireTimeout: n.expireTimeout ?? -1,
+                    keep: root.keeps(n),
                     arrivedAt: root.arrivedAt(n)
                 }));
         state.setText(JSON.stringify({
@@ -165,13 +201,18 @@ Singleton {
         }));
     }
 
-    // The popup for a notification goes away; the notification does not —
-    // unless it was transient, in which case the popup WAS its whole life and
-    // there is nowhere for it to go.
-    function hidePopup(notification: var): void {
+    // Takes the popup down and nothing else.
+    function dropPopup(notification: var): void {
         delete root.deadlines[notification.id];
         root.popups = root.popups.filter(n => n !== notification);
-        if (notification.transient)
+    }
+
+    // The popup for a notification goes away; the notification does not —
+    // unless it was transient or ephemeral (and needs no action), in which
+    // case the popup WAS its whole life and there is nowhere for it to go.
+    function hidePopup(notification: var): void {
+        root.dropPopup(notification);
+        if (notification.transient || (root.ephemeral(notification) && !root.keeps(notification)))
             notification.expire();
     }
 
@@ -179,7 +220,7 @@ Singleton {
     // A restored snapshot has nothing to destroy — dropping it from the list is
     // the whole of its dismissal.
     function dismiss(notification: var): void {
-        root.hidePopup(notification);
+        root.dropPopup(notification);
         if (notification.restored) {
             root.restored = root.restored.filter(n => n !== notification);
             root.persist();
@@ -293,6 +334,34 @@ Singleton {
             for (const n of [...root.popups])
                 if (n && root.deadlines[n.id] <= now)
                     root.hidePopup(n);
+        }
+    }
+
+    // History expiry: anything that needs no action leaves the centre after
+    // its TTL. Skips what is still on screen as a popup (hidePopup owns that
+    // end of life), and uses expire(), not dismiss(): nobody dismissed it.
+    Timer {
+        interval: 30000
+        repeat: true
+        running: root.recent.length > 0
+
+        onTriggered: {
+            const now = Date.now();
+            let dropped = false;
+            for (const n of [...root.recent]) {
+                const ttl = root.ttl(n);
+                if (ttl <= 0 || root.popups.includes(n) || root.arrivedAt(n) + ttl > now)
+                    continue;
+                if (n.restored) {
+                    root.restored = root.restored.filter(r => r !== n);
+                    dropped = true;
+                } else {
+                    // The trackedNotifications handler below persists.
+                    n.expire();
+                }
+            }
+            if (dropped)
+                root.persist();
         }
     }
 

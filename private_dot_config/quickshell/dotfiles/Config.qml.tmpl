@@ -330,6 +330,14 @@ Singleton {
     // centre, which is the whole difference between dismissing and ignoring.
     readonly property int notifTimeoutMs: 5000
     readonly property int notifTimeoutLowMs: 3000
+    // History expiry. A notification that needs no action (not critical, no
+    // buttons, not resident) leaves the centre by itself: normal ones this long
+    // after arrival; ephemeral ones (low urgency, or a sender-requested timeout
+    // of at most notifEphemeralMaxMs: a status ping) when their popup hides, or
+    // after notifEphemeralTtlMs if they never had one (DND, reload replay).
+    readonly property int notifHistoryTtlMs: 1800000
+    readonly property int notifEphemeralTtlMs: 300000
+    readonly property int notifEphemeralMaxMs: 10000
     // How many entries the centre keeps. UPSTREAM DOES NOT CAP THIS: the
     // server tracks every notification until something dismisses it, so an
     // uncapped centre grows for as long as the session does.

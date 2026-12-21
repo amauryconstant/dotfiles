@@ -379,8 +379,10 @@ That is how `x-canonical-monitor` (sent by `ui_notify_focused` in `core/gum-ui.s
 popup to a monitor without being declared.
 
 **`keepOnReload` covers a RELOAD, not a restart.** Notifications survive a config reload and
-come back flagged `lastGeneration`; a fresh process starts empty. That matches swaync, which
-also loses history when its daemon restarts, so no disk persistence exists here.
+come back flagged `lastGeneration`; a fresh process starts empty, and `Notifications.qml`
+restores the undismissed queue from `~/.local/state/quickshell/notifications.json` as snapshots.
+History expiry (`keeps`/`ttl`) deliberately calls `expire()` — and skips anything still in
+`popups` — which the popup-timeout rule above forbids for a notification meant to stay.
 
 🚨 **`chezmoi apply` does not reliably reload a running Quickshell.** Verified 2026-09-02: files on
 disk correct, the log said *"Configuration Loaded"*, the live generation was still the old one

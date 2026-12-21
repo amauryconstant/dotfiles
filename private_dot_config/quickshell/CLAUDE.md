@@ -758,7 +758,7 @@ Four things are load-bearing, all documented in `.claude/rules/quickshell-qml.md
 - a popup timing out must **not** `expire()`/`dismiss()` — that would empty the history
 - constructing `NotificationServer` is what claims the bus name, hence the `Loader`
 - `transient` cannot be implemented with `tracked = false` (the server deletes immediately)
-- `keepOnReload` survives a reload, not a restart — same as swaync, so no disk persistence
+- `keepOnReload` survives a reload only; a restart restores from `notifications.json` (see below)
 
 **Card rules, both easy to "improve" wrongly**: no severity stripe (every card keeps an
 identical silhouette), and every string on a card is `inkPrimary` — the ground is
@@ -772,10 +772,19 @@ colour: the first is a `Theme.action` fill, the rest `Theme.action` outlines, Di
 themes, read as disabled.
 
 **Timeouts are 5s normal, 3s low, critical never** — shorter than the swaync config they replaced
-(10s/5s), because an expired popup is not gone: it moves to the centre, which is the whole
+(10s/5s), because an expired popup is not always gone: it moves to the centre, which is the whole
 difference between dismissing and ignoring. The stack shows **three** cards and a `+N more`
 count; history is bounded at **100**, oldest dropped first. Bell gestures are swaync's — left
 opens, right toggles DND, middle clears.
+
+🚨 **History expires, by what the notification needs** (`Notifications.keeps/ephemeral/ttl`).
+*Needs attention* = Critical, has actions, or `resident`: never expires, listed first, and the
+only thing the bell counts. Everything else is *Recent* and leaves history by itself: an
+**ephemeral** one (Low urgency, or a sender timeout ≤ `notifEphemeralMaxMs`, i.e. the ~70
+`notify-send -t 2000` status pings in this repo) when its popup hides, else after
+`notifEphemeralTtlMs` (5 min); the rest `notifHistoryTtlMs` (30 min) after arrival, swept by a 30 s
+Timer that skips anything still on screen. The snapshot persists `keep` and `expireTimeout`,
+because a restored entry has no actions left to recompute the verdict from.
 
 🚨 **Severity moved off the title colour.** It is now the glyph chip: a `signalError` tint AND a
 different glyph, plus the card's border. `signalError` as TEXT measures **2.81** at worst and is

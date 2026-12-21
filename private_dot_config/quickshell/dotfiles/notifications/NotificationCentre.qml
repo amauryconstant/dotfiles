@@ -190,20 +190,62 @@ PanelWindow {
                     x: Config.notifListPad
                     y: Config.notifListPad
 
+                    // Two sections: what needs the user, then what will go
+                    // away on its own. The labels sit on the panel's own
+                    // groundBase, the one ground that carries the second ink.
+                    Text {
+                        color: Theme.inkSecondary
+                        font.family: Config.guiFont
+                        font.pixelSize: Config.fontMeta
+                        font.weight: Font.DemiBold
+                        height: Config.menuSectionHeight
+                        text: qsTr("Needs attention")
+                        verticalAlignment: Text.AlignVCenter
+                        visible: Notifications.attentionGroups.length > 0
+                    }
+
                     Repeater {
-                        model: Notifications.groups
+                        model: Notifications.attentionGroups
 
                         NotificationCard {
-                            id: card
+                            id: attentionCard
 
                             required property var modelData
 
                             menu: cardMenu
-                            notification: card.modelData.lead
-                            rest: card.modelData.rest
+                            notification: attentionCard.modelData.lead
+                            rest: attentionCard.modelData.rest
                             width: parent.width
 
-                            onDismissed: Notifications.dismiss(card.modelData.lead)
+                            onDismissed: Notifications.dismiss(attentionCard.modelData.lead)
+                        }
+                    }
+
+                    Text {
+                        color: Theme.inkSecondary
+                        font.family: Config.guiFont
+                        font.pixelSize: Config.fontMeta
+                        font.weight: Font.DemiBold
+                        height: Config.menuSectionHeight
+                        text: qsTr("Recent")
+                        verticalAlignment: Text.AlignVCenter
+                        visible: Notifications.recentGroups.length > 0
+                    }
+
+                    Repeater {
+                        model: Notifications.recentGroups
+
+                        NotificationCard {
+                            id: recentCard
+
+                            required property var modelData
+
+                            menu: cardMenu
+                            notification: recentCard.modelData.lead
+                            rest: recentCard.modelData.rest
+                            width: parent.width
+
+                            onDismissed: Notifications.dismiss(recentCard.modelData.lead)
                         }
                     }
                 }
@@ -219,7 +261,7 @@ PanelWindow {
                 horizontalAlignment: Text.AlignHCenter
                 text: Notifications.dnd ? qsTr("Do not disturb") : qsTr("No notifications")
                 verticalAlignment: Text.AlignVCenter
-                visible: Notifications.groups.length === 0
+                visible: Notifications.history.length === 0
                 width: parent.width
             }
 
