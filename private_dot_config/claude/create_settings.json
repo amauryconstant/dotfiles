@@ -5,6 +5,9 @@
     "sessionUrl": false
   },
   "includeCoAuthoredBy": false,
+  "env": {
+    "DISABLE_AUTOUPDATER": "1"
+  },
   "model": "opusplan",
   "advisorModel": "opus",
   "statusLine": {
