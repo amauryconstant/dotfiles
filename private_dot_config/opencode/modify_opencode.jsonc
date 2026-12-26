@@ -22,5 +22,18 @@
 -}}
 {{- $_ := set $config "permissions" $permissions -}}
 
+{{- /* Plan agent that saves inside the project: the built-in plan agent hardcodes ~/.opencode/plan. Last matching rule wins; in-project resources are relative. */ -}}
+{{- $agents := dig "agents" (dict) $config -}}
+{{- $_ := set $agents "project-plan" (dict
+  "mode" "primary"
+  "description" "Plan mode that saves plan files inside the project"
+  "system" "You are in planning mode. Discuss the plan in the conversation. Create or update plan files only when the user asks, and only under .opencode/plan/ at the project root, using relative paths. Do not modify any other file or ask a subagent to do so."
+  "permissions" (list
+    (dict "action" "edit" "resource" "*" "effect" "deny")
+    (dict "action" "edit" "resource" ".opencode/plan/*" "effect" "allow")
+  )
+) -}}
+{{- $_ := set $config "agents" $agents -}}
+
 {{- /* Output modified config */ -}}
 {{- $config | toPrettyJson -}}
