@@ -202,7 +202,7 @@ read as cancelled. See `user-interface/CLAUDE.md`.
 - `pacman-lock-cleanup` - clean stale pacman locks
 - `home-backup` - Restic home backup runner (driven by `home-backup.timer`)
 - `rotate-ssh-key` - SSH key rotation + chezmoi reimport (ED25519, timestamped backup to `~/.ssh/backup-*`, re-encrypt via `chezmoi add --encrypt`). Usage: `rotate-ssh-key <keyname>`.
-- `rotate-age-key` - rotate the age master encryption key
+- `rotate-age-key` - rotate API keys (`api <name>`) and generated keys (`gen <name>`); see `system/CLAUDE.md`
 
 ### Other Categories
 

@@ -153,7 +153,7 @@ now resolve straight to `lib/scripts/utils/` and `lib/scripts/system/package-man
 | `hook-list` | `user-interface/hook-list` | List hooks |
 | `regen-zsh-plugins` | `terminal/regen-zsh-plugins` | Zsh plugin bundle |
 | `rotate-ssh-key` | `system/rotate-ssh-key` | SSH key pair rotation |
-| `rotate-age-key` | `system/rotate-age-key` | age master encryption key rotation |
+| `rotate-age-key` | `system/rotate-age-key` | API key + generated key rotation (`api`/`gen`) |
 | `screenshot` | `media/screenshot` | Screenshot with Satty |
 | `random-wallpaper` | `media/random-wallpaper` | Random wallpaper |
 | `set-wallpaper` | `media/set-wallpaper` | Set specific wallpaper |

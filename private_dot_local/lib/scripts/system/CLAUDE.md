@@ -23,7 +23,7 @@
 | `package-manager` | Declared-set install/remove (chezmoi's sync) + tripwire-gated update | `sync`/`update`/`approve` — see its CLAUDE.md |
 | `pacman-lock-cleanup` | Clean stale pacman locks | Sudo required (configured in sudoers) |
 | `home-backup` | Incremental encrypted backup (Restic) | `init/backup/restore/status/prune` subcommands |
-| `rotate-age-key` | Rotate API keys / dotfiles master age keypair / restic password | `list/api/dotfiles/restic` subcommands |
+| `rotate-age-key` | Rotate API keys and generated keys | `list`, `api <name>`, `gen <name>` |
 | `rotate-ssh-key` | Rotate an SSH keypair + chezmoi reimport | `rotate-ssh-key <keyname>` |
 
 **Security invariant (package-manager)**: all `yq` calls use `env()` substitution (yq v4 style), never string-interpolated values — this patched a yq injection / state-corruption vector. Preserve that pattern in any yq edits; scripts run `set -euo pipefail`. See `package-manager/CLAUDE.md`.
@@ -169,16 +169,20 @@ systemctl --user list-timers home-backup.timer  # Verify schedule
 **Location**: `system/executable_rotate-age-key`
 **CLI**: `rotate-age-key <subcommand>`
 
-**Subcommands**:
+**Categories**: **API** = issued by a provider (`~/.keys/<name>.key`); **Generated** = made locally.
+No argument (both rotate scripts): manual, then list. `--help`: manual only.
 
 | Subcommand | Purpose |
 |-----------|---------|
-| `list` | List all rotatable keys with metadata (name, size, modified date) |
-| `api <keyname>` | Rotate API key in `~/.keys/` + re-encrypt in chezmoi |
-| `dotfiles` | Rotate master age keypair → re-encrypts all `.age` files |
-| `restic` | Rotate restic backup password + re-key repository |
+| `list` | Keys by category, with the command that rotates each |
+| `api <name>` | Store a new API key value + re-encrypt in chezmoi. Refuses age identities |
+| `gen dotfiles` | New master age keypair → re-encrypts all `.age` files |
+| `gen restic` | New restic backup password + re-key repository |
+| `gen ovh-infrastructure` | New ovh-infra age identity → re-encrypts its mise secrets |
 
-**Key file naming**: `~/.keys/<name>.key` = secret/token, `~/.keys/<name>.age.key` = age identity (master: `dotfiles.age.key`; Vaultwarden item stays `dotfiles-key`). Chezmoi source: `private_dot_keys/encrypted_private_<name>.key.age`. SSH keys keep the OpenSSH pairing `~/.ssh/<name>` + `<name>.pub` (no extension on the private key). `api <keyname>` takes the name without `.key`.
+`ringstone-*.age.key` identities are listed only: shared with engineers and CI.
+
+**Key file naming**: `~/.keys/<name>.key` = secret/token, `~/.keys/<name>.age.key` = age identity (master: `dotfiles.age.key`; Vaultwarden item stays `dotfiles-key`). Chezmoi source: `private_dot_keys/encrypted_private_<file>.age`. SSH keys keep the OpenSSH pairing `~/.ssh/<name>` + `<name>.pub` (no extension on the private key). `api`/`gen` take the name without `.key`/`.age.key`.
 
 **Note**: SSH keys are NOT managed here — use `rotate-ssh-key <keyname>` instead.
 
@@ -199,15 +203,23 @@ systemctl --user list-timers home-backup.timer  # Verify schedule
 - Helpers `reencrypt_tree`/`set_recipient`/`verify_pq_tree` take paths as args and are testable on a
   scratch tree when the script is sourced; `KEYS_DIR` / `CHEZMOI_LIVE_CONFIG` are env-overridable.
 - Old X25519 ciphertexts remain in public git history: rotate the underlying secrets over time
-  (`rotate-age-key api|restic`, `rotate-ssh-key`).
+  (`rotate-age-key api`, `rotate-age-key gen restic`, `rotate-ssh-key`).
 - `.claude/settings.json` denies `Bash(rage:*)`/`Bash(age:*)` for Claude — the user runs rotation and tests.
+
+**ovh-infrastructure rotation** (`~/.keys/ovh-infrastructure.age.key`):
+- ovh-infra reads it through its gitignored `.mise/config.local.toml` (`age.key_file`); secrets are the
+  `age = …` entries in its `.mise/config.toml` (must be committed before rotating). `OVH_INFRA_DIR` overrides the path.
+- Re-encrypts via `mise set --age-encrypt` (handles zstd wrapping) on a staged copy, decrypts and compares,
+  only then installs. Later failure restores identity, `config.toml` and chezmoi source.
+- Needs mise ≥ 2026.12.2 on every machine (post-quantum identities). Commit **both** repos afterwards.
+- Changes the key only: old ciphertexts stay in git history.
 
 **Usage**:
 ```bash
-rotate-age-key list
+rotate-age-key                     # manual + list
 rotate-age-key api anthropic
-rotate-age-key dotfiles
-rotate-age-key restic
+rotate-age-key gen dotfiles
+rotate-age-key gen ovh-infrastructure
 ```
 
 ## pacman-lock-cleanup

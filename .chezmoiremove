@@ -99,3 +99,6 @@
 .keys/minimax-key.txt
 .keys/zai-claude-key.txt
 .keys/ovh-infrastructure.txt
+# ovh-infrastructure is an age identity, not an API key: renamed by hand
+# (mv to ovh-infrastructure.age.key + update ovh-infra's age.key_file).
+.keys/ovh-infrastructure.key
