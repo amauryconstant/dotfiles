@@ -8,6 +8,9 @@
   "env": {
     "DISABLE_AUTOUPDATER": "1"
   },
+  "permissions": {
+    "defaultMode": "plan"
+  },
   "model": "opusplan",
   "advisorModel": "opus",
   "statusLine": {
