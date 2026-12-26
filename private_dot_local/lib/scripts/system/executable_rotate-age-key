@@ -622,13 +622,14 @@ _ovh_env() {
     MISE_TRUSTED_CONFIG_PATHS="$OVH_WORK:$OVH_INFRA_DIR" mise -C "$1" env --json 2>/dev/null
 }
 
-# _ovh_differs <before_json> <after_json> <name>...: print names whose value changed
+# _ovh_differs <old_json> <new_json> <name>...: print names whose value changed
 _ovh_differs() {
-    local before="$1" after="$2" name a b bad=0
+    # gum-ui assigns globals "before"/"after": never use those names here
+    local old_env="$1" new_env="$2" name a b bad=0
     shift 2
     for name in "$@"; do
-        a=$(printf '%s' "$before" | jq -c --arg k "$name" '.[$k]')
-        b=$(printf '%s' "$after" | jq -c --arg k "$name" '.[$k]')
+        a=$(printf '%s' "$old_env" | jq -c --arg k "$name" '.[$k]')
+        b=$(printf '%s' "$new_env" | jq -c --arg k "$name" '.[$k]')
         if [[ "$a" != "$b" ]]; then
             ui_warning "Value differs: $name"
             bad=1
@@ -718,14 +719,14 @@ cmd_ovh_infrastructure() {
     fi
 
     ui_step "Decrypting current values (in memory only)"
-    local before after name
+    local old_env new_env name
     _ovh_stage_settings "$OVH_ID"
-    if ! before=$(_ovh_env "$stage"); then
+    if ! old_env=$(_ovh_env "$stage"); then
         ui_error "Cannot decrypt with the current identity (check: mise -C $OVH_INFRA_DIR env >/dev/null)"
         exit 1
     fi
     for name in "${names[@]}"; do
-        if ! printf '%s' "$before" | jq -e --arg k "$name" '.[$k] | type == "string"' >/dev/null; then
+        if ! printf '%s' "$old_env" | jq -e --arg k "$name" '.[$k] | type == "string"' >/dev/null; then
             ui_error "No decrypted value for $name"
             exit 1
         fi
@@ -740,7 +741,7 @@ cmd_ovh_infrastructure() {
         # mise strips one trailing newline from stdin, so always add one
         if ! (
             set -o pipefail
-            printf '%s' "$before" | jq -j --arg k "$name" '.[$k] + "\n"' \
+            printf '%s' "$old_env" | jq -j --arg k "$name" '.[$k] + "\n"' \
                 | MISE_TRUSTED_CONFIG_PATHS="$OVH_WORK" mise -C "$OVH_WORK" set \
                     --age-encrypt --age-key-file "$new_id" --file "$staged" --stdin "$name"
         ); then
@@ -751,7 +752,7 @@ cmd_ovh_infrastructure() {
 
     ui_step "Verifying the staged copy with the new identity"
     _ovh_stage_settings "$new_id"
-    if ! after=$(_ovh_env "$stage") || _ovh_differs "$before" "$after" "${names[@]}"; then
+    if ! new_env=$(_ovh_env "$stage") || _ovh_differs "$old_env" "$new_env" "${names[@]}"; then
         ui_error "Staged verification failed — nothing changed"
         exit 1
     fi
@@ -775,7 +776,7 @@ cmd_ovh_infrastructure() {
         _ovh_rollback
     fi
 
-    if ! after=$(_ovh_env "$OVH_INFRA_DIR") || _ovh_differs "$before" "$after" "${names[@]}"; then
+    if ! new_env=$(_ovh_env "$OVH_INFRA_DIR") || _ovh_differs "$old_env" "$new_env" "${names[@]}"; then
         _ovh_rollback
     fi
     trap - INT TERM HUP
