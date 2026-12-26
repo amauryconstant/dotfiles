@@ -43,6 +43,15 @@ export NPM_CONFIG_CACHE="{{ .globals.paths.npm_prefix }}/cache"
 
 # GPU/Graphics Caches
 export __GL_SHADER_DISK_CACHE_PATH="{{ .globals.paths.nvidia_cache }}"
+export CUDA_CACHE_PATH="{{ .globals.paths.nvidia_cache }}/ComputeCache"
+
+# Tool homes relocated out of $HOME
+export DOCKER_CONFIG="{{ .globals.paths.docker_config }}"
+export ALCHEMY_HOME="{{ .globals.paths.alchemy_home }}"
+export TUF_ROOT="{{ .globals.paths.sigstore_root }}"
+# Also set in shell/env, which only shells read; here so desktop-launched apps get them
+export CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$XDG_CONFIG_HOME/claude}"
+export PI_CODING_AGENT_DIR="${PI_CODING_AGENT_DIR:-$XDG_CONFIG_HOME/pi}"
 
 # Projects
 export PROJECTS="{{ .globals.paths.projects }}"

@@ -37,6 +37,11 @@ globals:
     # GPU/Graphics caches
     nvidia_cache: "$HOME/.cache/nv"
 
+    # Tool homes relocated out of $HOME
+    docker_config: "$HOME/.config/docker"
+    alchemy_home: "$HOME/.config/alchemy"
+    sigstore_root: "$HOME/.local/share/sigstore/root"
+
     # Project directories
     projects: "$HOME/Projects"
     worktrees: "$HOME/Worktrees"

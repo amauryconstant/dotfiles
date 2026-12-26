@@ -9,7 +9,7 @@
 | File | Target | Role |
 |------|--------|------|
 | `env` | `~/.config/shell/env` | Bootstrap. Exports `ENV` (→ `interactive`), `BASH_ENV` (→ `~/.config/bash/env`), `SCRIPTS_DIR`, `UI_LIB`, `CLAUDE_CONFIG_DIR`, `umask 0077`. |
-| `login.tmpl` | `~/.config/shell/login` | All persistent env: XDG dirs, PATH (prepends `local_bin`/`local_sbin` with dedup guard), `EDITOR`/`VISUAL`/`BROWSER`, toolchain homes (`CARGO_HOME`, `GOPATH`, `NPM_CONFIG_*`), `__GL_SHADER_DISK_CACHE_PATH`, `PROJECTS`/`WORKTREES`. |
+| `login.tmpl` | `~/.config/shell/login` | All persistent env: XDG dirs, PATH (prepends `local_bin`/`local_sbin` with dedup guard), `EDITOR`/`VISUAL`/`BROWSER`, toolchain homes (`CARGO_HOME`, `GOPATH`, `NPM_CONFIG_*`), `__GL_SHADER_DISK_CACHE_PATH`, `CUDA_CACHE_PATH`, relocated tool homes (`DOCKER_CONFIG`, `ALCHEMY_HOME`, `TUF_ROOT`, `CLAUDE_CONFIG_DIR`, `PI_CODING_AGENT_DIR`), `PROJECTS`/`WORKTREES`. |
 | `interactive` | `~/.config/shell/interactive` | Interactive-only: `mesg n`, color env (`CLICOLOR`, `COLORTERM`). Pointed to by `$ENV`. |
 | `logout` | `~/.config/shell/logout` | `clear_console` at `SHLVL=1` for privacy. |
 
