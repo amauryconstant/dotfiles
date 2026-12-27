@@ -9,3 +9,17 @@ features:
     gpu_device: 0
   restic:
     enabled: true
+  # Laptop only (cpu-mode, .thermal/). *_pct = % of max clock, *_c = °C the CPU holds itself under,
+  # load rule: busy% over load_on for N seconds raises the AC cap, under load_off lowers it.
+  cpu_thermal:
+    enabled: true
+    ceiling_c: 87
+    quiet_ceiling_c: 80
+    ac_pct: 75
+    battery_pct: 60
+    load_pct: 90
+    quiet_pct: 50
+    load_on_busy: 40
+    load_on_seconds: 10
+    load_off_busy: 25
+    load_off_seconds: 15

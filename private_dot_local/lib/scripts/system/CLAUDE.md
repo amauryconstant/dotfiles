@@ -25,6 +25,7 @@
 | `home-backup` | Incremental encrypted backup (Restic) | `init/backup/restore/status/prune` subcommands |
 | `rotate-age-key` | Rotate API keys and generated keys | `list`, `api <name>`, `gen <name>` |
 | `rotate-ssh-key` | Rotate an SSH keypair + chezmoi reimport | `rotate-ssh-key <keyname>` |
+| `cpu-mode` | Laptop CPU speed/temperature rules (`cpu-thermal` service) | `status`/`auto`/`quiet`/`full` |
 
 **Security invariant (package-manager)**: all `yq` calls use `env()` substitution (yq v4 style), never string-interpolated values — this patched a yq injection / state-corruption vector. Preserve that pattern in any yq edits; scripts run `set -euo pipefail`. See `package-manager/CLAUDE.md`.
 
@@ -242,6 +243,26 @@ sudo pacman-lock-cleanup --force  # No confirmation
 ```
 
 **Sudoers config**: Can be configured in sudoers for passwordless sudo (optional)
+
+## cpu-mode / cpu-thermal (laptop)
+
+**CLI**: `cpu-mode [status|auto|quiet|full]` — writes `/run/cpu-thermal/mode`; resets to auto on reboot.
+**Service**: `cpu-thermal.service` (root). Sources in `.thermal/` (repo-only), installed root-owned by
+`run_onchange_after_configure_cpu_thermal`. Numbers: `features.yaml` → `cpu_thermal`.
+
+| Rule | Cap | Ceiling |
+|---|---|---|
+| battery | `battery_pct` | `ceiling_c` |
+| load / Steam game (AC) | `load_pct` | `ceiling_c` |
+| ac | `ac_pct` | `ceiling_c` |
+| quiet | `quiet_pct` | `quiet_ceiling_c` |
+| full | 100 | `ceiling_c` |
+
+- Cap = `intel_pstate/max_perf_pct`; ceiling = TCC offset (hardware-enforced). Re-checked every 2 s.
+- iowait is not load: this laptop idles at high iowait.
+- Re-calibrate after cooling work: `sudo bash .thermal/calibrate.sh`.
+- No power-profiles-daemon / thermald: they would fight over the same controls.
+- Daemon is sourceable for tests; `CPU_THERMAL_ROOT` points it at a fake sysfs tree.
 
 ## Direct Execution
 

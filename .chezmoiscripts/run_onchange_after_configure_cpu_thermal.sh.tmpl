@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+
+# Script: run_onchange_after_configure_cpu_thermal.sh.tmpl
+# Purpose: Install (laptop) or remove the cpu-thermal system service
+# Requirements: Arch Linux, intel_pstate, sudo
+#
+# Sources live in .thermal/ (repo-only). Everything root runs is copied to root-owned
+# paths; nothing is executed from the user's home. Numbers: features.yaml → cpu_thermal.
+#
+# Hash: {{ .features.cpu_thermal | toJson }} chassis={{ .chassisType }}
+# Hash: {{ include ".thermal/cpu-thermal" | sha256sum }} {{ include ".thermal/cpu-thermal.service" | sha256sum }}
+
+{{ includeTemplate "log_start" "Configuring CPU thermal rules..." }}
+
+set -euo pipefail
+
+LIB_DIR=/usr/local/lib/cpu-thermal
+UNIT=/etc/systemd/system/cpu-thermal.service
+CONF=/etc/cpu-thermal.conf
+{{ if and .features.cpu_thermal.enabled (eq .chassisType "laptop") }}
+SOURCE_DIR={{ .chezmoi.sourceDir | quote }}
+
+if [[ ! -e /sys/devices/system/cpu/intel_pstate/max_perf_pct ]]; then
+    {{ includeTemplate "log_skip" "intel_pstate not active — cpu-thermal not installed" }}
+else
+    sudo install -d -m 755 "$LIB_DIR"
+    sudo install -m 755 "$SOURCE_DIR/.thermal/cpu-thermal" "$LIB_DIR/cpu-thermal"
+    sudo install -m 644 "$SOURCE_DIR/.thermal/cpu-thermal.service" "$UNIT"
+    sudo tee "$CONF" >/dev/null <<'EOF'
+# Written by chezmoi from .chezmoidata/features.yaml — edit there
+{{- with .features.cpu_thermal }}
+MODE_OWNER={{ $.chezmoi.username }}
+CEILING_C={{ .ceiling_c }}
+QUIET_CEILING_C={{ .quiet_ceiling_c }}
+AC_PCT={{ .ac_pct }}
+BATTERY_PCT={{ .battery_pct }}
+LOAD_PCT={{ .load_pct }}
+QUIET_PCT={{ .quiet_pct }}
+LOAD_ON_BUSY={{ .load_on_busy }}
+LOAD_ON_SECONDS={{ .load_on_seconds }}
+LOAD_OFF_BUSY={{ .load_off_busy }}
+LOAD_OFF_SECONDS={{ .load_off_seconds }}
+{{- end }}
+EOF
+    sudo chmod 644 "$CONF"
+    sudo systemctl daemon-reload
+    sudo systemctl enable cpu-thermal.service
+    sudo systemctl restart cpu-thermal.service
+    {{ includeTemplate "log_success" "cpu-thermal service installed (cpu-mode status)" }}
+fi
+{{ else }}
+if [[ -f "$UNIT" ]]; then
+    sudo systemctl disable --now cpu-thermal.service
+    sudo rm -f "$UNIT" "$CONF" "$LIB_DIR/cpu-thermal"
+    sudo rmdir "$LIB_DIR" 2>/dev/null || true
+    sudo systemctl daemon-reload
+    {{ includeTemplate "log_success" "cpu-thermal service removed" }}
+else
+    {{ includeTemplate "log_skip" "cpu-thermal not wanted on this machine" }}
+fi
+{{ end }}
+
+{{ includeTemplate "log_complete" "CPU thermal configuration completed" }}

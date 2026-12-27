@@ -4,6 +4,7 @@
 # Development
 .mise/
 .boot/
+.thermal/
 .patches/
 hk.pkl
 .mcp.json
@@ -43,4 +44,6 @@ private_dot_config/broot/launcher/
 .local/share/applications/steam.desktop
 # AX200 + XM4 workaround; the desktop uses a wired/USB mic (wireplumber/CLAUDE.md)
 .config/wireplumber/wireplumber.conf.d/51-bluetooth-laptop.conf
+# cpu-thermal is installed on the laptop only
+.local/lib/scripts/system/cpu-mode
 {{ end }}

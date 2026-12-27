@@ -93,6 +93,7 @@ Verify with a throwaway source dir rather than the live one:
 .globals.terminalFont     # "GeistMono Nerd Font" — terminal/code/fontconfig
 .services.user_timers     # List of user timers with name/enabled/start fields
 .features.voxtype.enabled # Boolean toggle for Voxtype setup
+.features.cpu_thermal.*  # Laptop CPU caps (%), ceilings (°C), load thresholds — see .thermal/
 .boot.gpu.kms             # Boolean: enable NVIDIA KMS modeset
 .boot.hibernation.enabled # Boolean: configure hibernation
 .gsettings.font_schema    # GSettings schema string

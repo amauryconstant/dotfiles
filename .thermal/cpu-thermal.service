@@ -1,0 +1,21 @@
+[Unit]
+Description=Situation-aware CPU speed cap and temperature ceiling
+
+[Service]
+ExecStart=/usr/local/lib/cpu-thermal/cpu-thermal run
+ExecStopPost=/usr/local/lib/cpu-thermal/cpu-thermal reset
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=cpu-thermal
+# keeps the chosen mode and the original values across `systemctl restart`
+RuntimeDirectoryPreserve=restart
+# /sys stays writable under strict; CAP_CHOWN hands the mode file to the user
+CapabilityBoundingSet=CAP_CHOWN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+
+[Install]
+WantedBy=multi-user.target

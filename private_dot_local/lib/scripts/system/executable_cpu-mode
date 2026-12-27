@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+
+# Script: cpu-mode
+# Purpose: Choose or show the cpu-thermal rule set (laptop)
+# Requirements: cpu-thermal.service (run_onchange_after_configure_cpu_thermal)
+#
+# Usage: cpu-mode [status|auto|quiet|full]
+# quiet = low cap, 80 C · auto = AC / battery / load rules · full = no cap, ceiling stays.
+# The mode lives in /run, so a reboot returns to auto.
+
+set -euo pipefail
+
+if [[ -f "${UI_LIB:-}" ]]; then
+    # shellcheck source=/dev/null
+    . "$UI_LIB"
+elif [[ -f "$HOME/.local/lib/scripts/core/gum-ui.sh" ]]; then
+    # shellcheck source=/dev/null
+    . "$HOME/.local/lib/scripts/core/gum-ui.sh"
+else
+    echo "Error: UI library not found" >&2
+    exit 1
+fi
+
+RUN=/run/cpu-thermal
+
+case "${1:-status}" in
+quiet | auto | full)
+    [ -w "$RUN/mode" ] || {
+        ui_error "cpu-thermal.service is not running" >&2
+        exit 1
+    }
+    echo "$1" >"$RUN/mode"
+    ui_success "Mode: $1 (applies within 2 s)"
+    ;;
+status)
+    [ -r "$RUN/mode" ] || {
+        ui_error "cpu-thermal.service is not running" >&2
+        exit 1
+    }
+    ui_status "Mode: $(cat "$RUN/mode")"
+    ui_status "Rule: $(cat "$RUN/rule" 2>/dev/null || echo '?')"
+    ui_status "Speed cap: $(cat /sys/devices/system/cpu/intel_pstate/max_perf_pct)%"
+    for t in /sys/class/thermal/cooling_device*/type; do
+        if [ "$(cat "$t")" = "TCC Offset" ]; then
+            ui_status "Ceiling: $((100 - $(cat "${t%/type}/cur_state"))) C"
+        fi
+    done
+    for h in /sys/class/hwmon/hwmon*; do
+        if [ "$(cat "$h/name")" = coretemp ]; then
+            ui_status "Temperature: $(($(cat "$h/temp1_input") / 1000)) C"
+        fi
+    done
+    ;;
+*)
+    echo "usage: cpu-mode [status|auto|quiet|full]" >&2
+    exit 2
+    ;;
+esac

@@ -190,6 +190,19 @@ chezmoi diff && chezmoi apply --dry-run
 chezmoi apply
 ```
 
+### Laptop CPU Temperature
+
+A system service caps CPU speed by situation (AC, battery, sustained load or Steam game) and keeps the CPU under a temperature ceiling. Numbers: `features.cpu_thermal` in `.chezmoidata/features.yaml`.
+
+```bash
+cpu-mode          # show mode, active rule, cap, ceiling, temperature
+cpu-mode quiet    # cooler and quieter
+cpu-mode full     # no speed cap (ceiling stays), e.g. a long build
+cpu-mode auto     # back to the rules (also after a reboot)
+
+sudo bash .thermal/calibrate.sh   # from the repo: measure watts/temperature per cap (~75 s)
+```
+
 ### Working with Encrypted Files
 
 ```bash
