@@ -15,7 +15,7 @@ features:
     enabled: true
     ceiling_c: 87
     quiet_ceiling_c: 80
-    ac_pct: 75
+    ac_pct: 80
     battery_pct: 60
     load_pct: 90
     quiet_pct: 50
