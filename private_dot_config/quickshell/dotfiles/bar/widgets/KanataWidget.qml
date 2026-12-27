@@ -18,7 +18,8 @@ BarWidget {
     id: root
 
     icon: "󰌌"
-    label: source.text
+    // The resting layer is not news: the glyph alone, the name in the tooltip.
+    label: source.text === "base" ? "" : source.text
     tooltipText: source.tooltip
     // Waybar used exec-if to hide this when kanata is not running; here the
     // absence of any layer line is the same signal, without the extra poll.

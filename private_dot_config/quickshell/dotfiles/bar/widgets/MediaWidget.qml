@@ -38,8 +38,9 @@ BarWidget {
         return String(artist === "" ? title : `${title} - ${artist}`);
     }
     // Same rule as the window title: a pixel bound, not Waybar's dynamic-len
-    // 35 characters.
-    labelMaxWidth: Config.titleMaxW
+    // 35 characters. Bar.qml lowers it under width pressure.
+    property int maxWidth: Config.mediaMaxW
+    labelMaxWidth: root.maxWidth
     clickHint: qsTr("L play/pause · R panel · M next · scroll volume")
     tooltipText: root.player ? `${root.player.identity}\n${root.player.trackTitle}\n${root.player.trackArtist} - ${root.player.trackAlbum}` : ""
 

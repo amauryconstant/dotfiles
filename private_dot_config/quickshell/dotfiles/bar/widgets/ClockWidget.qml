@@ -16,6 +16,11 @@ import QtQuick
 BarWidget {
     id: root
 
+    // Bar.qml drops the date when the right zone needs the room.
+    property bool showDate: true
+    readonly property real fullWidth: time.implicitWidth + root.contentSpacing + date.implicitWidth + root.contentPad
+    readonly property real shortWidth: time.implicitWidth + root.contentPad
+
     signal popoverRequested
 
     hoverBackground: false
@@ -50,6 +55,8 @@ BarWidget {
     }
 
     Text {
+        id: time
+
         anchors.verticalCenter: parent.verticalCenter
         color: Theme.inkPrimary
         font.family: Config.terminalFont
@@ -65,6 +72,7 @@ BarWidget {
         font.family: Config.guiFont
         font.pixelSize: Config.fontBody
         text: Qt.formatDateTime(clock.date, "ddd d MMM")
+        visible: root.showDate
     }
 
     SystemClock {

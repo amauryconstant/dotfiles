@@ -153,7 +153,7 @@ decision; each is also commented at its site. Everything **not** listed here fol
 | **01** text on an accent fill is a fixed `GROUND_BASE` | `Theme.action` + `inkOnAction`, the accent SOLVED per theme | Raw `signalFocus` carries text at 3.47 at best (rose-pine-dawn) and is 1.81 against a card in gruvbox-light. Solving the fill instead keeps `GROUND_BASE` as the label and clears 4.5 in all 8. See `.claude/rules/quickshell-qml.md` |
 | **07** timestamp in `inkSecondary` | `inkPrimary` | Page 01's tier table binds `groundFloat` as carrying the primary ink only. Foundation beats surface |
 | **02** three density columns | default 13 only | The only thing that could select a column is the system menu, which is not built. Two unreachable columns are dead configuration |
-| **04** a named width-breakpoint overflow order | **not built** | No output this repo drives is narrow enough to fire it, so it could be neither observed nor tested. The parts that *do* fire are built: the title's pixel bound and the tray's 8-item cap. See the ponytail note in `Config.qml.tmpl` |
+| **04** a named width-breakpoint overflow order (date, title, meter readout, tray, workspaces) | fitted from measured widths per bar: tray drops its on-screen-only icons, media title shrinks (`mediaMaxW` → `mediaMinW`), date drops, media goes icon-only | **2026-12-27**: a 1280px output drew the right zone through the clock. No breakpoints to invent; 🚨 the inputs in `Bar.qml` must stay independent of the answer (never read `gTray`/`gSound`). The window title takes what the left zone leaves. Meter readout and workspace collapse are not built. Limit: with every step used, an expanded tray can still reach the clock below 1280 (seen at 960) |
 | **07** inline reply | not built | Needs `x-kde-reply` plumbing; out of the agreed scope |
 | **12** the lock returns when "the lock process can be supervised independently of the rest of the shell" | in-shell, recovered rather than isolated | Hyprland's failsafe is **opaque**, so a crashed locker is ugly and never insecure. `Restart=always` plus `allow_session_lock_restore` plus `session-lock-stranded` turns that into ~2s of failsafe and then a prompt, and there is no fallback for a shell that cannot come back at all (hyprlock retired 2026-10-19; `immediate-lock` only reports it). A second always-running instance buys isolation the failure mode does not need |
 | **12** the lock draws nothing behind its content | the dimmed wallpaper | The page's own mock is a near-black card, which is also exactly what Hyprland's failsafe renders — so the drawn design makes a crashed locker and a working one look alike. The wallpaper is public, costs one `awww query`, and leaks nothing the page forbids |
@@ -444,6 +444,10 @@ right DND, middle clear all): the centre is what the bell is for; **and Network 
 inverted by the user's choice (left panel, right radio): the selector is what those chips are
 clicked for. Idle, Kanata, Recording,
 Voxtype, Launcher, Tray and Workspaces have no panel and are unchanged.
+The tray draws only relevant icons (2026-12-27): unread (`NeedsAttention`, a notification in
+history, or `Config.trayTooltipRules`; for `trayTooltipDecides` apps the tooltip alone) or a window on a visible workspace. `Config.trayHidden`
+(nm-applet, blueman) never counts. The arrow glyph shows the rest in place on click; on a narrow
+output it also takes the on-screen ones, never the unread.
 
 `BarWidget.clickHint` puts the widget's share of the rule on the tooltip's last line. Set it
 wherever left and right differ; the three panel-only widgets leave it empty.

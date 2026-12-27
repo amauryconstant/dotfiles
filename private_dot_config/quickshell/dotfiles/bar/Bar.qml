@@ -81,6 +81,36 @@ PanelWindow {
         target.open(keyboard);
     }
 
+    // 🚨 Fitting the zones around the centred clock. Every input below is
+    // independent of the answer (natural widths, item counts, the groups that
+    // never adapt): reading gTray, gSound or the right Row here would be a
+    // binding loop. Steps, each only if the last was not enough: fold the tray,
+    // shrink the media title, drop the clock's date, drop the media title.
+    readonly property real roomFull: (root.width - wClock.fullWidth) / 2 - 2 * Config.gap
+    readonly property real roomShort: (root.width - wClock.shortWidth) / 2 - 2 * Config.gap
+    readonly property bool hasMedia: wMedia.icon !== ""
+    readonly property bool hasTrack: root.hasMedia && wMedia.label !== ""
+    readonly property real mediaIconW: root.hasMedia ? Math.max(Config.chipSize, wMedia.iconWidth + wMedia.contentPad) : 0
+
+    function rightWidth(trayW: real, mediaW: real): real {
+        const sound = wAudio.implicitWidth + (mediaW > 0 ? gSound.spacing + mediaW : 0);
+        const groups = [gMeter.implicitWidth, trayW, gConn.implicitWidth, gPower.implicitWidth, sound, gStatus.implicitWidth, gNotif.implicitWidth].filter(w => w > 0);
+        // One hairline between each pair of groups, a gap either side of it.
+        return groups.reduce((sum, w) => sum + w, 0) + (groups.length - 1) * (Config.hairline + 2 * Config.separatorGap);
+    }
+
+    // The fold is decided with the title at its cap, so that a track change
+    // never folds or unfolds the tray.
+    readonly property bool trayFolded: wTray.foldedWidth < wTray.unfoldedWidth && root.rightWidth(wTray.unfoldedWidth, root.mediaIconW + (root.hasTrack ? wMedia.contentSpacing + Config.mediaMaxW : 0)) > root.roomFull
+    readonly property real trayW: wTray.expanded ? wTray.expandedWidth : root.trayFolded ? wTray.foldedWidth : wTray.unfoldedWidth
+    readonly property real restW: root.rightWidth(root.trayW, root.mediaIconW)
+    readonly property real titleWant: root.hasTrack ? wMedia.contentSpacing + Math.min(Config.mediaMinW, wMedia.labelNaturalWidth) : 0
+    readonly property bool showDate: root.restW + root.titleWant <= root.roomFull
+    readonly property real titleRoom: (root.showDate ? root.roomFull : root.roomShort) - root.restW
+
+    // The window title takes what the left zone leaves before the clock.
+    readonly property real windowTitleRoom: (root.showDate ? root.roomFull : root.roomShort) - wLauncher.implicitWidth - wWorkspaces.implicitWidth - 2 * gLeft.spacing - wTitle.contentPad
+
     color: "transparent"
     exclusiveZone: Config.barHeight + Config.barInset
     implicitHeight: Config.barHeight
@@ -106,20 +136,31 @@ PanelWindow {
     }
 
     Row {
+        id: gLeft
+
         anchors.left: parent.left
         anchors.leftMargin: Config.gap
         anchors.verticalCenter: parent.verticalCenter
         spacing: Config.gap
 
         LauncherWidget {
+            id: wLauncher
+
             onLauncherRequested: root.launcherRequested()
         }
 
         WorkspacesWidget {
+            id: wWorkspaces
+
             barScreen: root.modelData
         }
 
-        WindowTitleWidget {}
+        WindowTitleWidget {
+            id: wTitle
+
+            labelHidden: root.windowTitleRoom < Math.min(Config.titleMinW, wTitle.labelNaturalWidth)
+            maxWidth: Math.max(1, Math.min(Config.titleMaxW, root.windowTitleRoom))
+        }
     }
 
     // Absolutely positioned rather than a third flex child, so the clock stays
@@ -129,6 +170,7 @@ PanelWindow {
 
         anchors.centerIn: parent
         popoverOpen: root.openPopover === "calendar"
+        showDate: root.showDate
 
         onPopoverRequested: root.togglePopover("calendar", false)
     }
@@ -137,7 +179,7 @@ PanelWindow {
         anchors.right: parent.right
         anchors.rightMargin: Config.gap
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Config.gap / 2
+        spacing: Config.separatorGap
 
         // Order follows waybar/config.tmpl's modules-right; the grouping and
         // its hairlines are Amendment A's. The meter leads, as the design draws
@@ -165,7 +207,11 @@ PanelWindow {
 
             spacing: Config.gap / 2
 
-            TrayWidget {}
+            TrayWidget {
+                id: wTray
+
+                folded: root.trayFolded
+            }
         }
 
         BarSeparator {
@@ -234,6 +280,8 @@ PanelWindow {
             MediaWidget {
                 id: wMedia
 
+                labelHidden: root.titleRoom < root.titleWant
+                maxWidth: Math.max(1, Math.min(Config.mediaMaxW, root.titleRoom - wMedia.contentSpacing))
                 popoverOpen: root.openPopover === "media"
 
                 onPopoverRequested: root.togglePopover("media", false)

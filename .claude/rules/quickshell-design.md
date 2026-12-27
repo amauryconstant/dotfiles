@@ -58,8 +58,8 @@ Spacing is `gap` 8 and `padTight`/`pad`/`padLoose` 12/16/24; `rowH` 34 is a list
 
 🚨 **`hitMin` 32 does not scale with anything.** It is a pointer fact, not a density
 preference: a widget whose paint is 26 still claims 32 of pointer space. `BarWidget`'s
-`MouseArea` floors at it, which costs no layout because chips sit `gap` apart and two 32px
-areas on adjacent 26px chips are 34 apart.
+`MouseArea` floors at it. Chips inside a bar group sit `gap / 2` apart, so neighbouring hit
+areas overlap by 2px: never tighten that spacing further.
 
 **Type is six steps and four glyph sizes, and nothing outside them is drawn**: `fontMeta` 11,
 `fontBody` 12, `fontTitle` 14, `fontDisplay` 20 (the OSD readout and the lock's date), with glyphs

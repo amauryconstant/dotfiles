@@ -16,7 +16,8 @@ BarWidget {
     id: root
 
     icon: "󰌓"
-    label: source.text
+    // The resting layer is not news: the glyph alone, the name in the tooltip.
+    label: source.text === "Base" ? "" : source.text
     tooltipText: source.tooltip
     visible: source.text !== ""
 

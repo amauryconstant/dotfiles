@@ -36,8 +36,9 @@ Singleton {
     readonly property int buttonHeight: 28
     // 🚨 A pointer fact, not a density preference, so it does NOT scale with
     // anything else here. A widget whose paint is smaller than this still
-    // claims 32 of pointer space; chips sit `gap` apart, so two 32px hit areas
-    // on adjacent 26px chips are 34 apart and never overlap.
+    // claims 32 of pointer space. Adjacent 26px chips inside a bar group sit
+    // gap / 2 apart, so two such hit areas overlap by 2px there: never tighten
+    // that spacing further.
     readonly property int hitMin: 32
 
     // Motion. Three durations and nothing between them. NEVER animated: text
@@ -63,14 +64,9 @@ Singleton {
     readonly property int chipSize: 26
     readonly property int pillHeight: 24
     readonly property int iconSize: 16
-    // ponytail: the design's named overflow order (date drops, then the title
-    // shrinks to titleMinW and drops, then the meter loses its readout, then
-    // the tray folds, then workspaces collapse to the focused pill) is NOT
-    // implemented. It is driven by output width, and no output this repo drives
-    // is narrow enough to reach the first breakpoint — so it could be neither
-    // observed nor tested, and the breakpoints themselves would be invented
-    // numbers. The two steps that DO fire are built: the title's pixel bound
-    // below, and trayMaxItems. Add the driver when a narrow output exists.
+    // Space on each side of a right-zone separator. Chip-to-chip spacing inside
+    // a group stays gap / 2 (see hitMin).
+    readonly property int separatorGap: 2
 
     // Window-title bounds. 🚨 These replace a titleMaxLength of 50 CHARACTERS,
     // which does not bound pixels at all: "WWWW…" is roughly three times the
@@ -79,6 +75,10 @@ Singleton {
     // means anything.
     readonly property int titleMinW: 100
     readonly property int titleMaxW: 260
+    // The media title's own bounds. Bar.qml shrinks it between the two when the
+    // right zone nears the clock, and drops the title below the lower one.
+    readonly property int mediaMaxW: 160
+    readonly property int mediaMinW: 100
 
     // Volume/brightness OSD. It sits bottom-centre, clear of voxtype's own OSD
     // (a 72-tall card at bottomMargin 72) so a dictation card and a volume key
@@ -424,9 +424,22 @@ Singleton {
     // md-brightness_1..7 -- a seven-step ramp because that is how many the icon
     // set actually has.
     readonly property var brightnessGlyphs: ["󰃚", "󰃛", "󰃜", "󰃝", "󰃞", "󰃟", "󰃠"]
-    // Tray items past this fold behind the overflow glyph — the same cap the
-    // launcher's result list uses.
-    readonly property int trayMaxItems: 8
+    // Tray items never drawn until the overflow glyph is clicked: the bar has
+    // its own Wi-Fi and Bluetooth buttons. The applets keep running for their
+    // password prompts, VPN menu and pairing agent.
+    readonly property var trayHidden: ["nm-applet", "blueman"]
+    // Tooltips that mean an icon has something to say, keyed by app name. Every
+    // item reports status Active at rest, so status alone cannot. Nextcloud
+    // lists problems, not healthy states, so syncing never makes it flash.
+    // Steam has no tooltip.
+    readonly property var trayTooltipRules: ({
+            slack: /^(?!$|No unread messages$)/,
+            nextcloud: /error|problem|conflict|disconnected|paused|disabled|signed out|sign in|failed/i
+        })
+    // Apps whose tooltip tracks what has been read, so it overrides the shell's
+    // history: Slack's notifications carry actions, which never expire, and
+    // would keep the icon lit after the messages were read.
+    readonly property var trayTooltipDecides: ["slack"]
     // The meter raises a tint under its number past these, rather than
     // colouring the digits. No design figure exists; these are the usual
     // "busy" and "in trouble" marks and are the knob to turn if they nag.
@@ -464,8 +477,8 @@ Singleton {
     // fa-picture_o(0xf03e) — the placeholder when an image payload fails to
     // decode, and the marker on an image entry.
     readonly property string imageGlyph: ""
-    // md-dots_horizontal(0xf0d7) — tray overflow past the 8-item cap.
-    readonly property string overflowGlyph: ""
+    // fa-caret_left (U+F0D9) — leads the tray; shows the hidden icons.
+    readonly property string overflowGlyph: ""
     // md-volume_variant_off(0xf0ac0) — the failed-service case for audio.
     // A failed service SHOWS, with a label; only absent hardware hides.
     readonly property string audioFailedGlyph: "󰫀"

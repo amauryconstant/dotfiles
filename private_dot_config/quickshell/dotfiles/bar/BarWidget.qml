@@ -34,6 +34,16 @@ Item {
     // three times the width of "iiii…", so a character cap does not bound the
     // bar at all. 0 means unbounded.
     property int labelMaxWidth: 0
+    // Bar.qml drops a label it has no room for. A flag, because labelMaxWidth 0
+    // means unbounded.
+    property bool labelHidden: false
+    // Natural widths, independent of the two properties above: Bar.qml fits the
+    // zones from these, so they must never depend on its answer.
+    readonly property alias iconWidth: iconText.implicitWidth
+    readonly property alias labelNaturalWidth: labelText.implicitWidth
+    // The tray zeroes both: its cells carry their own padding.
+    property int contentPad: Config.padTight
+    property int contentSpacing: Config.gap / 2
     // A path elides mid-string, because the filename is the identifying half.
     // Everything else elides at the end.
     property int labelElideMode: Text.ElideRight
@@ -71,7 +81,7 @@ Item {
 
     implicitHeight: Config.barHeight
     // A lone glyph lands on a 26px square; anything with a label grows from it.
-    implicitWidth: Math.max(Config.chipSize, layout.implicitWidth + Config.padTight)
+    implicitWidth: Math.max(Config.chipSize, layout.implicitWidth + root.contentPad)
     visible: layout.implicitWidth > 0
 
     Rectangle {
@@ -93,9 +103,11 @@ Item {
         id: layout
 
         anchors.centerIn: parent
-        spacing: Config.gap / 2
+        spacing: root.contentSpacing
 
         Text {
+            id: iconText
+
             anchors.verticalCenter: parent.verticalCenter
             color: root.iconColor
             font.family: Config.guiFont
@@ -114,7 +126,7 @@ Item {
             font.pixelSize: Config.fontBody
             text: root.label
             textFormat: Text.PlainText
-            visible: root.label !== ""
+            visible: root.label !== "" && !root.labelHidden
             width: root.labelMaxWidth > 0 ? Math.min(implicitWidth, root.labelMaxWidth) : implicitWidth
         }
     }
@@ -129,9 +141,8 @@ Item {
     // else the event falls through to this one, because Text and Rectangle do
     // not accept mouse events.
     // 🚨 The hit area floors at 32 even where the paint is 26. That is a
-    // pointer fact rather than a density preference, and it costs nothing here:
-    // chips sit `gap` (8) apart, so two 32px areas on adjacent 26px chips are
-    // 34 apart and never overlap.
+    // pointer fact rather than a density preference. Chips inside a group sit
+    // gap / 2 apart, so neighbouring hit areas overlap by 2px at most.
     MouseArea {
         id: mouse
 
