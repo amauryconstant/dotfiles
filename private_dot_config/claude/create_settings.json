@@ -6,7 +6,9 @@
   },
   "includeCoAuthoredBy": false,
   "env": {
-    "DISABLE_AUTOUPDATER": "1"
+    "DISABLE_AUTOUPDATER": "1",
+    "CLAUDE_CODE_TOOL_MEMORY_LIMIT": "12G",
+    "CLAUDE_CODE_TMPDIR": "/var/tmp"
   },
   "permissions": {
     "defaultMode": "plan"
