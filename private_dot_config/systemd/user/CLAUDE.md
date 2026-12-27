@@ -20,6 +20,7 @@
 | `llama-server.service.tmpl` | service | **Phase-0 fallback** (single static model), `enabled: false` — superseded by `llama-swap` | `services.yaml` (disabled; flip to re-enable) |
 | `kanata.service` | service | Kanata keyboard remapper (port 5829, `~/.config/kanata/kanata.kbd`) | `run_onchange_after_configure_kanata`, gated on `features.kanata.enabled` + **laptop** chassis + `uinput` module |
 | `voxtype.service.d/` | drop-in | Voxtype GPU config override | `after_010` |
+| `wayland-wm@.service.d/` | drop-in | `OOMPolicy=continue` on uwsm's compositor unit: terminal children share its cgroup, and the default (`stop`) ends the session on one OOM kill | static |
 | `app-blueman@autostart.service.d/`, `app-nm-applet@autostart.service.d/` | drop-in | Suppress tray icons on **desktop** chassis | static (`{{ if eq .chassisType "desktop" }}`) |
 
 Timer schedules/enable logic are driven by `.chezmoidata/services.yaml` (`user_timers`, `user_services`) — add new timers there, not by hand-editing the setup scripts.
