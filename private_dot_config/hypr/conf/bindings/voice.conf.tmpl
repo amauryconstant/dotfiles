@@ -1,13 +1,14 @@
 # ============================================================================
 # Voice STT - Speech-to-Text Dictation (voxtype)
 # ============================================================================
-# Push-to-talk: Hold key combo, speak, release to transcribe (text → clipboard)
+# Push-to-talk: Hold key combo, speak, release to transcribe (text pasted at the cursor)
 # Streaming:    Tap to start, tap to stop; text appears live as you speak
 #
 # SUPER+T        → Cohere    push-to-talk (DEFAULT — #1 Open ASR, multilingual incl. FR)
 # SUPER+ALT+T    → Parakeet  streaming toggle (live incremental text, English) [desktop only]
 # SUPER+CTRL+T   → Parakeet  push-to-talk (fast English-only alternative) [desktop only]
-# SUPER+CTRL+M   → Meeting   mode toggle (continuous transcription + Ollama summary)
+# SUPER+CTRL+SHIFT+T → Cohere push-to-talk, forced French (default is English)
+# SUPER+CTRL+V   → paste the last dictation again (`voxtype history`)
 #
 # Engine on SUPER+T is omitted on purpose → uses config default (engine = "cohere").
 #
@@ -40,5 +41,9 @@ bindd  = SUPER CTRL, T, Start voice dictation (Parakeet), exec, voxtype record s
 binddr = SUPER CTRL, T, Stop voice dictation (Parakeet), exec, voxtype record stop
 
 {{ end -}}
-# Meeting mode — continuous transcription with speaker diarization + AI summary
-bindd  = SUPER CTRL, M, Toggle meeting transcription, exec, ~/.local/lib/scripts/desktop/voice-meeting toggle
+# French until the model can auto-detect the language
+bindd  = SUPER CTRL SHIFT, T, Start voice dictation (French), exec, voxtype record start --language fr
+binddr = SUPER CTRL SHIFT, T, Stop voice dictation (French), exec, voxtype record stop
+
+# Runs the output hooks itself, so cliphist skips it like a fresh dictation
+bindd  = SUPER CTRL, V, Paste the last dictation, exec, voxtype paste-last

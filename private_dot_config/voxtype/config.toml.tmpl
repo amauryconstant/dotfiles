@@ -2,11 +2,12 @@
 # Managed by chezmoi - do not edit directly
 # See: https://voxtype.io  and  https://github.com/peteonrails/voxtype
 #
-# Engine map (Hyprland bindings in hypr/conf/bindings/voice.conf):
+# Engine map (Hyprland bindings in hypr/conf/bindings/voice.lua):
 #   SUPER+T        → Cohere    push-to-talk (DEFAULT — #1 Open ASR, multilingual incl. FR)
 #   SUPER+ALT+T    → Parakeet  streaming toggle (live incremental text, English) [desktop only]
 #   SUPER+CTRL+T   → Parakeet  push-to-talk (fast English-only alternative) [desktop only]
-#   SUPER+CTRL+M   → Meeting   mode (voice-meeting CLI)
+#   SUPER+CTRL+SHIFT+T → Cohere push-to-talk, forced French
+#   SUPER+CTRL+V   → paste the last dictation again
 #
 # Cohere benched ~1.45s for 11s audio on the i9-13900K (CPU) — ~7x realtime, only
 # marginally slower than Parakeet, so it's the everyday default. Streaming stays on
@@ -33,6 +34,7 @@ sample_rate = 16000
 # key-release in practice, so 180s mainly gives streaming dictation headroom.
 max_duration_secs = 180
 pause_media = true  # Pause MPRIS players (Spotify, Firefox, VLC) while dictating
+stop_tail_ms = 300  # keep capturing after key release, so last words survive
 
 [audio.feedback]
 enabled = true
@@ -76,14 +78,21 @@ on_demand_loading = true
 model = "{{ if eq .chassisType "laptop" }}cohere-transcribe-q4f16{{ else }}cohere-transcribe-fp16{{ end }}"  # DEFAULT engine (SUPER+T), #1 Open ASR, multilingual
 
 [output]
-mode = "clipboard"  # "type" (auto-insert), "clipboard" (safe), "paste", "file"
+# Paste at the cursor (clipboard + synthesized paste keystroke, Ctrl+Shift+V in
+# terminals). The text stays on the clipboard if the keystroke fails.
+mode = "paste"
+# hyprland first (paste only), wtype next; the streaming profile types, and
+# skips the hyprland entry.
+driver_order = ["hyprland", "wtype", "clipboard"]
 fallback_to_clipboard = true
 auto_submit = false  # don't send Enter after transcription
-# Modifier-release guard (v0.7.2): stop held modifiers corrupting typed output
+# Modifier-release guard (v0.7.2): stop held modifiers corrupting output. Reads
+# /dev/input, so it is inert without the `input` group (desktop).
 wait_for_modifier_release = true
 modifier_release_timeout_ms = 750
 # Marks the clipboard write as a dictation so media/clipboard-store keeps it out of cliphist
 pre_output_command = "touch \"$XDG_RUNTIME_DIR/voxtype-output\""
+# restore_clipboard left off: a restored password could lose its sensitive hint.
 
 [output.notification]
 on_recording_start = false
@@ -103,17 +112,22 @@ filter_filler_words = true    # strip "um", "uh", "like", "you know" (v0.7.0)
 [status]
 icon_theme = "nerd-font"
 
+# Dictations are kept here, not in cliphist: `voxtype history`, `voxtype paste-last`.
+# Password managers are excluded by default.
+[history]
+enabled = true
+retention_days = 30
+
+[tray]
+enabled = false  # the bar widget covers it, and its menu writes this managed file
+
 # On-screen display: floating waveform overlay + engine status while dictating (v0.7.0+)
 [osd]
 enabled = true
 frontend = "quickshell"  # QML tree ships with the package; needs `quickshell` only
 top_margin = 0.85        # swayosd-aligned fractional position
 
-# Meeting mode (SUPER+CTRL+M): continuous transcription + speaker attribution.
-# Summaries are CLI-only since 1.0 (`voice-meeting summarize <id>` → Ollama);
-# the old [meeting.summary] block and chunk_duration_secs left the config surface.
+# Meeting mode is off for now: _plans/VOXTYPE_MEETING_MODE.md
 [meeting]
-enabled = true
-
-[meeting.diarization]
-enabled = true
+enabled = false
+offer_enable = false  # no periodic "turn on meetings?" prompt

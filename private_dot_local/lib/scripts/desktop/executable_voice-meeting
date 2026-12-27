@@ -2,7 +2,8 @@
 
 # Script: voice-meeting
 # Purpose: Wrapper around `voxtype meeting` for Hyprland keybinding + terminal use.
-#          `toggle` starts/stops with desktop-notification feedback (SUPER+CTRL+M);
+#          `toggle` starts/stops with desktop-notification feedback (unbound while
+#          meeting mode is off, see _plans/VOXTYPE_MEETING_MODE.md);
 #          all other subcommands pass through to `voxtype meeting`.
 # Requirements: voxtype (meeting mode), notify-send
 

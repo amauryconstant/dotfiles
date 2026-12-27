@@ -32,11 +32,12 @@ else
     # exactly this reason, keeping it only where a consumer genuinely opens an
     # evdev device.
     #
-    # Voxtype is not such a consumer HERE: voxtype/config.toml.tmpl sets
-    # `hotkey.enabled = false` because the Hyprland SUPER+T binding drives
-    # recording, so the built-in evdev hotkey never opens a device. Kanata is,
-    # and keeps its grant in run_onchange_after_configure_kanata (laptop only,
-    # behind a `command -v kanata` guard).
+    # Voxtype's hotkey is off (the Hyprland SUPER+T binding drives recording).
+    # Paste mode's modifier-release guard does read /dev/input, but only to delay
+    # output while a modifier is held, and it disables itself without access —
+    # not worth the grant. Kanata is a real consumer and keeps its grant in
+    # run_onchange_after_configure_kanata (laptop only, behind a
+    # `command -v kanata` guard).
     #
     # Turning voxtype's own hotkey back on means granting `input` again — and
     # accepting that consequence, not rediscovering it here.
@@ -142,7 +143,8 @@ else
     echo "    SUPER+ALT+T    → Parakeet  (live streaming dictation, toggle)"
     echo "    SUPER+CTRL+T   → Parakeet  (fast English, push-to-talk)"
     {{- end }}
-    echo "    SUPER+CTRL+M   → Meeting   (voice-meeting toggle)"
+    echo "    SUPER+CTRL+SHIFT+T → Cohere, French"
+    echo "    SUPER+CTRL+V   → paste the last dictation"
     echo "    Active binary: $(readlink -f /usr/bin/voxtype 2>/dev/null || echo unknown)"
     echo ""
 fi

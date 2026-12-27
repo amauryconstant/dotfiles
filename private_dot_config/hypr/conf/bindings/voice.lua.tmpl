@@ -1,13 +1,14 @@
 -- ============================================================================
 -- Voice STT - Speech-to-Text Dictation (voxtype)
 -- ============================================================================
--- Push-to-talk: hold combo, speak, release to transcribe (text → clipboard).
+-- Push-to-talk: hold combo, speak, release to transcribe (text pasted at the cursor).
 -- Streaming:    tap to start, tap to stop; text appears live as you speak.
 --
 -- SUPER+T      → Cohere   push-to-talk (DEFAULT — multilingual incl. FR)
 -- SUPER+ALT+T  → Parakeet streaming toggle (live incremental text, English) [desktop only]
 -- SUPER+CTRL+T → Parakeet push-to-talk (fast English-only alternative) [desktop only]
--- SUPER+CTRL+M → Meeting  mode toggle (continuous transcription + AI summary)
+-- SUPER+CTRL+SHIFT+T → Cohere push-to-talk, forced French (default is English)
+-- SUPER+CTRL+V → paste the last dictation again (`voxtype history`)
 --
 -- binddr (stop on key release) → o.bind(..., { release = true }).
 -- Parakeet binds are desktop-only: laptop is RAM-constrained, Cohere-only.
@@ -38,7 +39,11 @@ o.bind("SUPER + ALT + T", "Toggle streaming dictation (Parakeet)", "voxtype reco
 -- Parakeet — fast English-only push-to-talk — desktop only
 o.bind("SUPER + CTRL + T", "Start voice dictation (Parakeet)", "voxtype record start --model parakeet-tdt-0.6b-v3")
 o.bind("SUPER + CTRL + T", "Stop voice dictation (Parakeet)", "voxtype record stop", { release = true })
-{{ end -}}
 
--- Meeting mode — continuous transcription with speaker diarization + AI summary
-o.bind("SUPER + CTRL + M", "Toggle meeting transcription", "~/.local/lib/scripts/desktop/voice-meeting toggle")
+{{ end -}}
+-- French until the model can auto-detect the language
+o.bind("SUPER + CTRL + SHIFT + T", "Start voice dictation (French)", "voxtype record start --language fr")
+o.bind("SUPER + CTRL + SHIFT + T", "Stop voice dictation (French)", "voxtype record stop", { release = true })
+
+-- Runs the output hooks itself, so cliphist skips it like a fresh dictation
+o.bind("SUPER + CTRL + V", "Paste the last dictation", "voxtype paste-last")
