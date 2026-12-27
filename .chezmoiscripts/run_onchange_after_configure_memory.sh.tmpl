@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+# Script: run_onchange_after_configure_memory.sh.tmpl
+# Purpose: Expire Claude Code scratch in /var/tmp; zram swap on laptops
+# Requirements: Arch Linux, systemd, zram-generator, sudo
+#
+# The laptop ran out of RAM with no swap (2026-12-27). zswap is turned off because it
+# would sit in front of zram. Laptop only: the desktop may have a disk swapfile
+# (run_once_after_006). zram cannot hold a hibernation image.
+#
+# Hash: chassis={{ .chassisType }} uid={{ .chezmoi.uid }}
+
+{{ includeTemplate "log_start" "Configuring memory settings..." }}
+
+set -euo pipefail
+
+# write_root FILE CONTENT — returns 1 when already current
+write_root() {
+    if [[ -f "$1" ]] && [[ "$(cat "$1")" == "$2" ]]; then
+        return 1
+    fi
+    echo "$2" | sudo tee "$1" > /dev/null
+    sudo chmod 644 "$1"
+}
+
+SCRATCH_CONF=/etc/tmpfiles.d/claude-scratch.conf
+if write_root "$SCRATCH_CONF" 'e /var/tmp/claude-{{ .chezmoi.uid }} - - - 7d'; then
+    {{ includeTemplate "log_success" "Claude scratch in /var/tmp expires after 7 days" }}
+else
+    {{ includeTemplate "log_skip" "Scratch expiry already current" }}
+fi
+{{ if eq .chassisType "laptop" }}
+ZSWAP_CONF=/etc/tmpfiles.d/zswap-off.conf
+write_root "$ZSWAP_CONF" 'w /sys/module/zswap/parameters/enabled - - - - N' || true
+sudo systemd-tmpfiles --create "$ZSWAP_CONF"
+
+if write_root /etc/systemd/zram-generator.conf '[zram0]
+zram-size = ram / 2
+compression-algorithm = zstd'; then
+    sudo systemctl daemon-reload
+    # An existing device keeps its old size until reboot
+    sudo systemctl start systemd-zram-setup@zram0.service
+    {{ includeTemplate "log_success" "zram swap configured" }}
+else
+    {{ includeTemplate "log_skip" "zram swap already current" }}
+fi
+{{ else }}
+{{ includeTemplate "log_skip" "zram not configured on this chassis" }}
+{{ end }}
+{{ includeTemplate "log_complete" "Memory configuration completed" }}

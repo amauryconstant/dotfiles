@@ -70,6 +70,7 @@ packages:
         - dosfstools # FAT tools (fsck.fat, mkfs.fat) — /boot ESP repair
         - systemd-ukify # Unified kernel image generation
         - smartmontools # SMART disk health monitoring
+        - zram-generator # Compressed swap in RAM (laptop config: run_onchange_after_configure_memory)
         - btrfs-progs # Btrfs filesystem utilities
         - timeshift # System backup and restore (Btrfs snapshots)
         - timeshift-systemd-timer # Systemd timer for Timeshift scheduling (AUR)
