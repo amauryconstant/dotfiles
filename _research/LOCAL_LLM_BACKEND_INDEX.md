@@ -31,7 +31,7 @@ The June survey `_research/archive/LLM_BACKENDS_RESEARCH.md` predates this split
 - **B** — CLI helper: `aichat` + zsh Alt-E widget + `menu-ai` entry (`LOCAL_LLM_CLI_TOOLS.md`).
 - **C** — RAG: sqlite-vec + indexer + `retrieve` CLI; populates the `embed` role (`LOCAL_LLM_RAG.md`).
 - **D** — Observability surface: `system-health` block, `menu-ai` enrichment, a Quickshell status surface (the plan said Waybar glyph; Waybar is retired), optional `llama-health-check.timer` (`LOCAL_LLM_PERF_OPS.md` Part C).
-- **E** — Consumer wiring: opencode `local` provider (`modify_opencode.jsonc` has none yet); Voxtype meeting-summary repoint is moot (voxtype 1.0 dropped that block).
+- **E** — Consumer wiring: opencode `local` provider (`modify_opencode.jsonc` has none yet); Voxtype meeting summaries can target it (`[meeting.summary] backend = "openai"`, voxtype ≥ 1.4); meeting mode is off, see `_plans/VOXTYPE_MEETING_MODE.md`.
 - Large-MoE CPU/RAM offload experiments (`LOCAL_LLM_PERF_OPS.md` Part B).
 - Per-model `--reasoning-format` / thinking-mode tuning.
 - Known stale consumer: `private_dot_local/lib/scripts/user-interface/executable_menu-ai.tmpl` still checks the disabled `llama-server.service` instead of `llama-swap.service`.
