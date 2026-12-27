@@ -436,7 +436,7 @@ theme: three greps for a literal hex, a literal font name, and `fgSecondary` on 
 `theme-switcher` (in `lib/scripts/desktop/`) drives the full switch:
 1. Update `~/.config/themes/current` symlink
 2. Reload core apps (Hyprland, terminal, Quickshell)
-3. Call the `theme-apply-*` scripts for extended coverage: spotify, claude-code, gtk, qt, neovim (each silently skips if its app is absent)
+3. Call the `theme-apply-*` scripts for extended coverage: spotify, claude-code, gtk, qt, neovim, starship, voxtype (each silently skips if its app is absent)
 4. Trigger the `theme-change` user hook: `hook-runner theme-change $theme_name`
 
 Per-script behavior (e.g. Spotify's spicetify mapping) is documented in `lib/scripts/desktop/CLAUDE.md`.

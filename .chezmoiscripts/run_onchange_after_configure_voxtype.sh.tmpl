@@ -119,6 +119,11 @@ else
     download_model parakeet-unified-en-0.6b
     {{- end }}
 
+    # The config's `[osd] style` package is generated, not deployed: write it
+    # before the daemon starts looking for it.
+    "$HOME/.local/lib/scripts/desktop/theme-apply-voxtype" ||
+        {{ includeTemplate "log_warning" "OSD theme not written — run desktop/theme-apply-voxtype" }}
+
     # ------------------------------------------------------------------------
     # Service — restart (not just enable) so config/variant changes take effect
     # ------------------------------------------------------------------------
