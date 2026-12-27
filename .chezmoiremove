@@ -107,3 +107,7 @@
 # hand-generated user unit shadows the packaged unit and its hardening.
 .local/share/voxtype/quickshell
 .config/systemd/user/voxtype.service
+
+# Ollama unit, never removed when llama.cpp replaced it; it restarts every 3 s without the
+# binary. Stopping it is manual: systemctl --user disable --now ollama.service
+.config/systemd/user/ollama.service
