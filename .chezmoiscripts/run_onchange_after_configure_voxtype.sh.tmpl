@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Script: run_onchange_after_configure_voxtype.sh.tmpl
-# Purpose: Configure Voxtype speech-to-text (engine/GPU variant, models, OSD, service)
+# Purpose: Configure Voxtype speech-to-text (engine/GPU variant, models, service)
 # Requirements: Arch Linux, voxtype-bin (optional), NVIDIA driver for CUDA
 #
 # WHY run_onchange (not run_once): Voxtype ships its binary as a swappable variant
@@ -11,6 +11,7 @@
 # The hash below embeds the *installed voxtype version*, so this script re-runs on every
 # upgrade and re-selects the correct ONNX/CUDA variant — self-healing across upgrades.
 #
+# Config hash (restarts the daemon on config-only edits): {{ include "private_dot_config/voxtype/config.toml.tmpl" | sha256sum }}
 # Hash: {{ printf "voxtype=%s features=%s chassis=%s engine=%s" (output "sh" "-c" "{ command -v voxtype >/dev/null 2>&1 && voxtype --version || echo none; } | tr -d '\\n'") (.features.voxtype | toJson) .chassisType ((eq .chassisType "laptop") | ternary "cohere-q4f16-only" "cohere-fp16+parakeet") }}
 
 {{ includeTemplate "log_start" "Configuring Voxtype speech-to-text..." }}
@@ -21,7 +22,6 @@ set -euo pipefail
 if ! command -v voxtype >/dev/null 2>&1; then
     {{ includeTemplate "log_skip" "Voxtype not installed — skipping configuration" }}
 else
-    VOXTYPE_DATA="$HOME/.local/share/voxtype"
 
     # ------------------------------------------------------------------------
     # 🚨 NO input group grant here, deliberately.
@@ -57,97 +57,75 @@ else
     # symlink directly (only `voxtype configure`'s TUI uses pkexec). The swap touches only
     # /usr/bin; model downloads + service control below stay non-sudo (land in user dirs).
     # ------------------------------------------------------------------------
-    {{ includeTemplate "log_step" "Checking active voxtype binary variant..." }}
-    ACTIVE="$(readlink -f /usr/bin/voxtype 2>/dev/null || echo none)"
-    if grep -qw avx512f /proc/cpuinfo; then HAS_AVX512=yes; else HAS_AVX512=no; fi
-    if command -v nvidia-smi >/dev/null 2>&1; then HAS_NVIDIA=yes; else HAS_NVIDIA=no; fi
-    want_gpu() { [ "$HAS_AVX512" = yes ] && [ "$HAS_NVIDIA" = yes ]; }
-
-    case "$ACTIVE" in
-        *onnx-cuda*|*onnx-migraphx*)
-            {{ includeTemplate "log_skip" "GPU ONNX engine already active ($ACTIVE)" }}
-            ;;
-        *onnx-avx2*|*onnx-avx512*)
-            if want_gpu; then
-                {{ includeTemplate "log_step" "Upgrading ONNX CPU → GPU (requires sudo)..." }}
-                sudo voxtype setup gpu --enable
-                {{ includeTemplate "log_success" "GPU ONNX enabled ($(readlink -f /usr/bin/voxtype))" }}
-            else
-                {{ includeTemplate "log_skip" "ONNX CPU engine active ($ACTIVE) — GPU ONNX needs AVX-512" }}
-            fi
-            ;;
-        *)
-            {{ includeTemplate "log_step" "Switching to ONNX engine (requires sudo)..." }}
-            sudo voxtype setup onnx --enable
-            if want_gpu; then
-                sudo voxtype setup gpu --enable || {{ includeTemplate "log_warning" "GPU enable failed — staying on ONNX CPU" }}
-            else
-                {{ includeTemplate "log_info" "CPU lacks AVX-512 (or no NVIDIA) → ONNX runs on CPU; Parakeet/Cohere are CPU-only here" }}
-            fi
-            {{ includeTemplate "log_success" "ONNX engine enabled ($(readlink -f /usr/bin/voxtype))" }}
-            ;;
-    esac
-
-    # ------------------------------------------------------------------------
-    # Silero VAD model (filters silence before transcription)
-    # ------------------------------------------------------------------------
-    {{ includeTemplate "log_step" "Checking Silero VAD model..." }}
-    if voxtype setup vad --status 2>/dev/null | grep -qiE 'installed|present|found'; then
-        {{ includeTemplate "log_skip" "VAD model already present" }}
+    # voxtype 2.x ships one binary and drops ONNX: the variant swap below would
+    # match nothing and try `setup onnx`. Skip it, and say so if the configured
+    # model is still an ONNX one.
+    VOXTYPE_MAJOR="$(voxtype --version | awk '{print $2}' | cut -d. -f1)"
+    if [ "$VOXTYPE_MAJOR" -ge 2 ]; then
+        if ! grep -qE '^model = ".*\.gguf"' "${XDG_CONFIG_HOME:-$HOME/.config}/voxtype/config.toml"; then
+            {{ includeTemplate "log_warning" "voxtype 2.x has no ONNX support — the configured model will not load; migrate to a .gguf model" }}
+        fi
     else
-        voxtype setup vad || {{ includeTemplate "log_warning" "VAD model download failed (non-fatal)" }}
+        {{ includeTemplate "log_step" "Checking active voxtype binary variant..." }}
+        ACTIVE="$(readlink -f /usr/bin/voxtype 2>/dev/null || echo none)"
+        if grep -qw avx512f /proc/cpuinfo; then HAS_AVX512=yes; else HAS_AVX512=no; fi
+        if command -v nvidia-smi >/dev/null 2>&1; then HAS_NVIDIA=yes; else HAS_NVIDIA=no; fi
+        want_gpu() { [ "$HAS_AVX512" = yes ] && [ "$HAS_NVIDIA" = yes ]; }
+
+        case "$ACTIVE" in
+            *onnx-cuda*|*onnx-migraphx*)
+                {{ includeTemplate "log_skip" "GPU ONNX engine already active ($ACTIVE)" }}
+                ;;
+            *onnx-avx2*|*onnx-avx512*)
+                if want_gpu; then
+                    {{ includeTemplate "log_step" "Upgrading ONNX CPU → GPU (requires sudo)..." }}
+                    sudo voxtype setup gpu --enable
+                    {{ includeTemplate "log_success" "GPU ONNX enabled ($(readlink -f /usr/bin/voxtype))" }}
+                else
+                    {{ includeTemplate "log_skip" "ONNX CPU engine active ($ACTIVE) — GPU ONNX needs AVX-512" }}
+                fi
+                ;;
+            *)
+                {{ includeTemplate "log_step" "Switching to ONNX engine (requires sudo)..." }}
+                sudo voxtype setup onnx --enable
+                if want_gpu; then
+                    sudo voxtype setup gpu --enable || {{ includeTemplate "log_warning" "GPU enable failed — staying on ONNX CPU" }}
+                else
+                    {{ includeTemplate "log_info" "CPU lacks AVX-512 (or no NVIDIA) → ONNX runs on CPU; Parakeet/Cohere are CPU-only here" }}
+                fi
+                {{ includeTemplate "log_success" "ONNX engine enabled ($(readlink -f /usr/bin/voxtype))" }}
+                ;;
+        esac
     fi
 
     # ------------------------------------------------------------------------
-    # Models
-    #   Cohere   (default, SUPER+T) — interactive only (no --model flag)
-    #   Parakeet (fast English + streaming) — non-interactive download [desktop only]
-    #   Whisper — left as-is if already present (GPU sound-bite fallback) [desktop only]
+    # Models. `--download` validates what is on disk and skips a complete model,
+    # so a half-downloaded one is repaired; without --activate the config is
+    # never written.
+    #   Cohere   (default, SUPER+T)
+    #   Parakeet (fast English push-to-talk + streaming) [desktop only]
     # ------------------------------------------------------------------------
-    {{- if ne .chassisType "laptop" }}
-    {{ includeTemplate "log_step" "Checking Parakeet model..." }}
-    if find "$VOXTYPE_DATA/models" -maxdepth 2 -iname '*.onnx' 2>/dev/null | grep -qi parakeet; then
-        {{ includeTemplate "log_skip" "Parakeet model already downloaded" }}
-    else
-        {{ includeTemplate "log_step" "Downloading Parakeet model (~600 MB)..." }}
-        voxtype setup --download --model parakeet-tdt-0.6b-v3 --no-post-install
-        {{ includeTemplate "log_success" "Parakeet model downloaded" }}
-    fi
+    download_model() {
+        {{ includeTemplate "log_step" "Checking model $1..." }}
+        voxtype setup --download --model "$1" --no-post-install ||
+            {{ includeTemplate "log_warning" "Download of $1 failed (non-fatal)" }}
+    }
+    {{- if eq .chassisType "laptop" }}
+    download_model cohere-transcribe-q4f16
     {{- else }}
-    {{ includeTemplate "log_skip" "Parakeet model download skipped — laptop is configured for Cohere-only STT" }}
+    download_model cohere-transcribe-fp16
+    download_model parakeet-tdt-0.6b-v3
+    download_model parakeet-unified-en-0.6b
     {{- end }}
-
-    {{ includeTemplate "log_step" "Checking Cohere Transcribe model..." }}
-    if find "$VOXTYPE_DATA/models" -maxdepth 2 -iname '*cohere*' 2>/dev/null | grep -q .; then
-        {{ includeTemplate "log_skip" "Cohere model already downloaded" }}
-    else
-        {{ includeTemplate "log_info" "Cohere has no non-interactive download (--model accepts Whisper names only)." }}
-        {{ if eq .chassisType "laptop" -}}
-        {{ includeTemplate "log_info" "Select 'cohere-transcribe-q4f16' in the TUI that follows, then exit to continue." }}
-        {{- else -}}
-        {{ includeTemplate "log_info" "Select 'cohere-transcribe-fp16' in the TUI that follows, then exit to continue." }}
-        {{- end }}
-        voxtype setup model || {{ includeTemplate "log_warning" "Cohere setup skipped — SUPER+T will fail until downloaded" }}
-    fi
-
-    # ------------------------------------------------------------------------
-    # Quickshell OSD (waveform overlay) — requires the quickshell package
-    # ------------------------------------------------------------------------
-    {{ includeTemplate "log_step" "Checking Quickshell OSD tree..." }}
-    if ! command -v quickshell >/dev/null 2>&1; then
-        {{ includeTemplate "log_skip" "quickshell not installed — OSD tree skipped" }}
-    elif [ -d "$VOXTYPE_DATA/quickshell" ] || [ -d "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/voxtype" ]; then
-        {{ includeTemplate "log_skip" "Quickshell OSD tree already installed" }}
-    else
-        voxtype setup quickshell || {{ includeTemplate "log_warning" "Quickshell OSD install failed (non-fatal)" }}
-        {{ includeTemplate "log_success" "Quickshell OSD tree installed" }}
-    fi
 
     # ------------------------------------------------------------------------
     # Service — restart (not just enable) so config/variant changes take effect
     # ------------------------------------------------------------------------
     {{ includeTemplate "log_step" "Enabling and (re)starting voxtype service..." }}
-    systemctl --user enable voxtype >/dev/null 2>&1 || true
+    # reload + reenable: a machine that had the old user unit (now in
+    # .chezmoiremove) keeps a dangling wants symlink until re-enabled.
+    systemctl --user daemon-reload
+    systemctl --user reenable voxtype >/dev/null 2>&1 || true
     systemctl --user restart voxtype
 
     if systemctl --user is-active --quiet voxtype; then

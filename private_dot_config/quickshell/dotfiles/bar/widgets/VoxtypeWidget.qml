@@ -10,7 +10,10 @@ import QtQuick
 BarWidget {
     id: root
 
-    readonly property string voxState: source.alt
+    // A model that fails to load leaves the daemon up and `alt` at "idle"; only
+    // the tooltip says so.
+    readonly property bool modelFailed: source.tooltip.includes("model failed to load")
+    readonly property string voxState: root.modelFailed ? "failed" : source.alt
 
     icon: {
         switch (root.voxState) {
@@ -21,6 +24,7 @@ BarWidget {
         case "transcribing":
             return "󰔮";
         case "stopped":
+        case "failed":
             return "󰍭";
         default:
             return "";
@@ -33,6 +37,7 @@ BarWidget {
         switch (root.voxState) {
         case "recording":
         case "stopped":
+        case "failed":
             return Theme.signalError;
         // streaming and transcribing both have their own glyph, which is the
         // carrier. They used to take signalInfo and signalWarn, both of

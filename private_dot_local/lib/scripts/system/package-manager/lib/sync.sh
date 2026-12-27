@@ -107,7 +107,9 @@ cmd_sync() {
 	# An installed, current one is never built here, so gating it would be wasted network.
 	{
 		comm -23 "$aur_all" "$installed"
-		paru -Qua 2>/dev/null | awk '{print $1}' | sort -u | comm -12 - "$aur_all"
+		# IgnorePkg filtered out: naming a held package to `paru -S` overrides the hold.
+		paru -Qua 2>/dev/null | awk '{print $1}' | sort -u | comm -12 - "$aur_all" |
+			comm -23 - <(pacman-conf IgnorePkg | sort -u)
 	} | sort -u >"$aur_todo"
 
 	local bootstrap=false blocked="" pkg

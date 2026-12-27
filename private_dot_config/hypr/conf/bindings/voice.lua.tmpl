@@ -33,7 +33,7 @@ o.bind("SUPER + SHIFT + T", "Cancel voice dictation", "voxtype record cancel")
 
 {{ if ne .chassisType "laptop" -}}
 -- Parakeet — streaming dictation, toggle (live incremental text, English) — desktop only
-o.bind("SUPER + ALT + T", "Toggle streaming dictation (Parakeet)", "voxtype record toggle")
+o.bind("SUPER + ALT + T", "Toggle streaming dictation (Parakeet)", "voxtype record toggle --profile stream")
 
 -- Parakeet — fast English-only push-to-talk — desktop only
 o.bind("SUPER + CTRL + T", "Start voice dictation (Parakeet)", "voxtype record start --model parakeet-tdt-0.6b-v3")

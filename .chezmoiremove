@@ -102,3 +102,8 @@
 # ovh-infrastructure is an age identity, not an API key: renamed by hand
 # (mv to ovh-infrastructure.age.key + update ovh-infra's age.key_file).
 .keys/ovh-infrastructure.key
+
+# voxtype: a per-user copy of the OSD QML shadows the packaged, newer one; a
+# hand-generated user unit shadows the packaged unit and its hardening.
+.local/share/voxtype/quickshell
+.config/systemd/user/voxtype.service

@@ -33,7 +33,7 @@ bindd  = SUPER SHIFT, T, Cancel voice dictation, exec, voxtype record cancel
 
 {{ if ne .chassisType "laptop" -}}
 # Parakeet — streaming dictation, toggle (live incremental text, English) — desktop only
-bindd  = SUPER ALT, T, Toggle streaming dictation (Parakeet), exec, voxtype record toggle
+bindd  = SUPER ALT, T, Toggle streaming dictation (Parakeet), exec, voxtype record toggle --profile stream
 
 # Parakeet — fast English-only push-to-talk — desktop only
 bindd  = SUPER CTRL, T, Start voice dictation (Parakeet), exec, voxtype record start --model parakeet-tdt-0.6b-v3

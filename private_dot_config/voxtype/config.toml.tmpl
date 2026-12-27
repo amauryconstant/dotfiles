@@ -57,6 +57,14 @@ model = "parakeet-tdt-0.6b-v3"  # primary engine (SUPER+T)
 streaming_chunk_secs = 0.5
 streaming_left_context_secs = 2.0
 streaming_right_context_secs = 0.5
+
+# SUPER+ALT+T: `record toggle --profile stream`. A bare toggle would record the
+# default engine (Cohere, batch).
+[profiles.stream]
+engine = "parakeet"
+model = "parakeet-unified-en-0.6b"
+streaming = true
+output_mode = "type"
 {{- end }}
 
 [cohere]
@@ -83,10 +91,10 @@ on_transcription = true
 
 # Reject silence-only recordings instead of transcribing them. Off by default
 # upstream, which is how a dead capture device came back as a short plausible
-# transcript rather than an error. Silero is downloaded by
-# run_onchange_after_configure_voxtype.
+# transcript rather than an error. "energy" needs no model download.
 [vad]
 enabled = true
+backend = "energy"
 
 [text]
 spoken_punctuation = true     # "period" → "."
@@ -98,7 +106,7 @@ icon_theme = "nerd-font"
 # On-screen display: floating waveform overlay + engine status while dictating (v0.7.0+)
 [osd]
 enabled = true
-frontend = "quickshell"  # QML-native OSD (v0.7.5); requires `quickshell` + `voxtype setup quickshell`
+frontend = "quickshell"  # QML tree ships with the package; needs `quickshell` only
 top_margin = 0.85        # swayosd-aligned fractional position
 
 # Meeting mode (SUPER+CTRL+M): continuous transcription + speaker attribution.
