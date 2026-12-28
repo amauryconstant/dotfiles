@@ -1,6 +1,5 @@
 {
   "permissions": {
-    "defaultMode": "auto",
     "allow": [
       "Read(//home/amaury/.config/claude-ringstone/skills/**)",
       "Read(//home/amaury/.config/claude-ringstone/plugins/cache/**)",
