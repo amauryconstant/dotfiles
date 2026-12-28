@@ -3,7 +3,8 @@
     "allow": [
       "Read(//home/amaury/.config/claude-ringstone/skills/**)",
       "Read(//home/amaury/.config/claude-ringstone/plugins/cache/**)",
-      "Read(//home/amaury/.config/claude-ringstone/plugins/marketplaces/**)"
+      "Read(//home/amaury/.config/claude-ringstone/plugins/marketplaces/**)",
+      "Edit(//home/amaury/.config/claude-ringstone/plans/**)"
     ],
     "deny": [
       "Read(//home/amaury/.config/claude/.credentials.json)",
@@ -102,11 +103,31 @@
     },
     "filesystem": {
       "allowWrite": [
+        "~/.cache/mise/lockfiles",
         "~/.cache/pnpm",
         "~/.cache/uv",
         "~/.local/share/pnpm/store"
       ]
     }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "cat \"$HOME/.config/claude/accounts/ringstone.md\"" }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/jq -Rs '{hookSpecificOutput:{hookEventName:\"SubagentStart\",additionalContext:.}}' \"$HOME/.config/claude/accounts/ringstone.md\""
+          }
+        ]
+      }
+    ]
   },
   "model": "opusplan",
   "advisorModel": "opus",

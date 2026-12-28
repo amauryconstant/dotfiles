@@ -104,8 +104,10 @@
 - **Bash sandbox** (`sandbox.*`): Read/Edit deny rules feed its `denyRead`/`denyWrite`, so
   `cat ~/.ssh/...` is blocked too. Needs `bubblewrap` + `socat` (`packages.yaml`);
   `failIfUnavailable` refuses to launch without them
-- **`allow` = Read of the profile's own `skills/` and `plugins/{cache,marketplaces}/`** only, so
+- **`allow`: Read of the profile's own `skills/` and `plugins/{cache,marketplaces}/`** only, so
   skills can load their sibling reference files from inside any project. Read-only: never Edit
+  there. The one `Edit` allow is `plans/**`, so plan writes don't prompt; it also makes that folder
+  writable from sandboxed Bash
 - **No `additionalDirectories`**: they become sandbox **write** roots — plugins, shell snapshots and
   the `--settings` file would be writable from sandboxed Bash
 - `excludedCommands` use Bash permission-rule syntax: `gh:*`, not `gh` (exact match only). Excluded:
@@ -115,9 +117,14 @@
   sandboxed, where the keyring token is unreachable. `sandbox.credentials` masks `GH_TOKEN`
   (sentinel in the sandbox, real value injected for `api.github.com` via `network.tlsTerminate`);
   `ccp` exports the real one from `gh auth token`. No per-script exclusions
-- `allowWrite` is download caches only (`~/.cache/{pnpm,uv}`, pnpm store) — never all of `~/.cache`
-  (zsh `.zwc`, antidote, paru PKGBUILDs) or install/state dirs (mise `trusted-configs` gates code
-  execution). A new violation: cache → `allowWrite`, anything else → `excludedCommands`
+- `allowWrite` is download caches (`~/.cache/{pnpm,uv}`, pnpm store) plus `~/.cache/mise/lockfiles`
+  (without it every mise shim and `mise run` fails EROFS; not all of `~/.cache/mise`: the normal
+  shell trusts its cached tool paths) — never all of `~/.cache` (zsh `.zwc`, antidote, paru
+  PKGBUILDs) or install/state dirs (mise `trusted-configs` gates code execution). A new violation:
+  cache → `allowWrite`, anything else → `excludedCommands`
+- **`accounts/ringstone.md`**: environment rules for agents, loaded by the `SessionStart` and
+  `SubagentStart` hooks (not a `CLAUDE.md`: Explore/Plan skip those, chezmoi ignores them). Update
+  it when the ringstone-site shell hook changes
 - Friction: a compound command is sandboxed unless **every** part is excluded, so
   `git commit && git push` fails at the push
 
