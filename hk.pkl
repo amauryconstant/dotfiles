@@ -1,6 +1,6 @@
-// The only list of checks: git hooks, Claude's edit and Stop hooks and `mise run lint`
-// all run it. How to add a step: .claude/rules/mise-hk.md. Every step only reads and
-// declares it, or `hk --safe` refuses the whole run. Logic lives in .mise/tasks/lint/.
+// The only list of checks: git hooks, Claude's edit and Stop hooks, `mise run lint` and
+// `mise run format` all run it. How to add a step: .claude/rules/mise-hk.md. Every command
+// declares its effect, or `hk --safe` refuses the whole run. Logic lives in .mise/tasks/lint/.
 amends "hk:/Config.pkl"
 
 min_hk_version = "2.19.0"
@@ -11,12 +11,29 @@ local const excluded = List("_ai/**", ".claude/worktrees/**")
 
 local const lint = ".mise/tasks/lint"
 
+// Never rewritten: a changed byte under .chezmoiscripts/ or a partial re-runs scripts on
+// every machine, templates are not their target language, and symlink_* holds a path.
+local const unfixable =
+  excluded
+    + List(".chezmoiscripts/**", ".chezmoitemplates/**", ".patches/**", "**/*.tmpl", "**/modify_*",
+      "**/symlink_*", "**/*.age")
+
 local function run(cmd: String): Step = new Step {
   check = new CommandSpec { command = cmd; effect = "read" }
   exclude = excluded
 }
 
 local function on(globs: List<String>, cmd: String): Step = (run(cmd)) { glob = globs }
+
+local function reads(cmd: String): CommandSpec = new { command = cmd; effect = "read" }
+
+local function writes(cmd: String): CommandSpec = new { command = cmd; effect = "write" }
+
+local function formatter(checkCmd: String, fixCmd: String): Step = new Step {
+  check = reads(checkCmd)
+  fix = writes(fixCmd)
+  exclude = unfixable
+}
 
 local shellScripts = new Step {
   check = new CommandSpec { command = "\(lint)/shellcheck.sh {{files}}"; effect = "read" }
@@ -35,8 +52,77 @@ local themeFiles =
     "private_dot_config/quickshell/**",
   )
 
+// Rewrite as well as check: `mise run format` runs their `fix`, everything else their `check`.
+local formatters = new Mapping<String, Step> {
+  ["shfmt"] = (formatter("shfmt -d {{files}}", "shfmt -w {{files}}")) {
+    match_any =
+      List(
+        new FileSelector { glob = List("**/*.sh", "**/*.bash") },
+        new FileSelector { types = List("sh", "bash") },
+      )
+    batch = true
+  }
+  ["ruff"] = (formatter("\(lint)/ruff.sh {{files}}", "\(lint)/ruff.sh --fix {{files}}")) {
+    glob = List("**/*.py")
+  }
+  ["taplo"] = (formatter("taplo fmt --check {{files}}", "taplo fmt {{files}}")) {
+    glob = List("**/*.toml")
+    env { ["RUST_LOG"] = "warn" }
+  }
+  ["prettier-yaml"] =
+    (formatter("prettier --check --log-level warn {{files}}", "prettier --write --log-level warn {{files}}")) {
+      glob = List("**/*.yaml", "**/*.yml")
+    }
+  ["prettier-md"] =
+    (formatter("prettier --check --log-level warn {{files}}", "prettier --write --log-level warn {{files}}")) {
+      glob = List("**/opencode/**/*.md")
+    }
+  ["lua"] = (formatter("stylua --check {{files}}", "stylua {{files}}")) {
+    glob =
+      List(
+        "private_dot_config/hypr/**/*.lua",
+        "private_dot_config/themes/**/*.lua",
+        "private_dot_config/dotfiles/**/*.lua",
+        "private_dot_config/hyprdynamicmonitors/**/*.lua",
+      )
+  }
+  ["qmlformat"] =
+    (formatter("\(lint)/qmlformat.sh {{files}}", "/usr/lib/qt6/bin/qmlformat --inplace {{files}}")) {
+      glob = List("private_dot_config/quickshell/**/*.qml")
+    }
+  // Markdown is left alone: two trailing spaces are a line break there.
+  ["whitespace"] =
+    (formatter("hk util trailing-whitespace {{files}}", "hk util trailing-whitespace --fix {{files}}")) {
+      types = List("text")
+      exclude = unfixable + List("**/*.md")
+    }
+  ["newlines"] =
+    (formatter("hk util end-of-file-fixer {{files}}", "hk util end-of-file-fixer --fix {{files}}")) {
+      types = List("text")
+      exclude = unfixable + List("**/*.md")
+    }
+}
+
+// Checked everywhere, rewritten only where a rewrite is harmless.
+local lineHygiene = new Mapping<String, Step> {
+  ["byte-order-marker"] = new Step {
+    types = List("text")
+    check = reads("hk util check-byte-order-marker {{files}}")
+    fix = writes("hk util fix-byte-order-marker {{files}}")
+    exclude = excluded
+  }
+  ["mixed-line-ending"] = new Step {
+    types = List("text")
+    check = reads("hk util mixed-line-ending {{files}}")
+    fix = writes("hk util mixed-line-ending --fix {{files}}")
+    exclude = excluded
+  }
+}
+
 // Judge one file at a time.
 local perFile = new Mapping<String, Step> {
+  ...formatters
+  ...lineHygiene
   ["shellcheck"] = (shellScripts) {
     match_any =
       List(
@@ -81,17 +167,6 @@ local perFile = new Mapping<String, Step> {
   }
   ["yaml"] = on(List(".chezmoidata/**/*.yaml"), "yamllint -c .yamllint.yaml {{files}}")
   ["markdown"] = on(List("**/opencode/**/*.md"), "markdownlint-cli2 {{files}}")
-  ["lua"] =
-    on(
-      List(
-        "private_dot_config/hypr/**/*.lua",
-        "private_dot_config/themes/**/*.lua",
-        "private_dot_config/dotfiles/**/*.lua",
-        "private_dot_config/hyprdynamicmonitors/**/*.lua",
-      ),
-      "stylua --check {{files}}",
-    )
-  ["qmlformat"] = on(List("private_dot_config/quickshell/**/*.qml"), "\(lint)/qmlformat.sh {{files}}")
   ["qml-rules"] = on(qmlTree, "\(lint)/qml-rules.sh {{files}}")
   ["systemd-units"] =
     on(
@@ -103,8 +178,6 @@ local perFile = new Mapping<String, Step> {
       "\(lint)/systemd-units.sh {{files}}",
     )
   ["merge-conflict"] = (run("hk util check-merge-conflict --assume-in-merge {{files}}")) { types = List("text") }
-  ["byte-order-marker"] = (run("hk util check-byte-order-marker {{files}}")) { types = List("text") }
-  ["mixed-line-ending"] = (run("hk util mixed-line-ending {{files}}")) { types = List("text") }
   ["case-conflict"] = run("hk util check-case-conflict {{files}}")
   ["hk-validate"] = on(List("hk.pkl"), "hk validate")
 }
@@ -142,6 +215,14 @@ local treeWideOnChange = new Mapping<String, Step> {
 }
 
 hooks {
+  ["fix"] {
+    stash = "none"
+    steps {
+      ...formatters
+      ["byte-order-marker"] = (lineHygiene["byte-order-marker"]) { exclude = unfixable }
+      ["mixed-line-ending"] = (lineHygiene["mixed-line-ending"]) { exclude = unfixable }
+    }
+  }
   ["pre-commit"] {
     fix = false // lint only, never rewrite (use `mise run format`)
     stash = "git" // lint the index, not unstaged worktree edits
