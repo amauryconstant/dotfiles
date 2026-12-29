@@ -102,5 +102,9 @@ ccp() {
 
   # CCP_SETTINGS lets the statusline name the profile and read its effective settings.
   # The config dir override is an env prefix so it applies to this one process only.
-  env "${cred_env[@]}" CLAUDE_CONFIG_DIR="$account_dir" CCP_SETTINGS="$tmpfile" claude --settings "$tmpfile" "${claude_args[@]}"
+  # Run the global mise install by path: a project may pin npm:@anthropic-ai/claude-code, which
+  # shadows it on PATH, and mise skips that package's postinstall, leaving a stub.
+  local claude_bin="$(mise where claude-code 2>/dev/null)/claude"
+  [[ -x "$claude_bin" ]] || claude_bin=claude
+  env "${cred_env[@]}" CLAUDE_CONFIG_DIR="$account_dir" CCP_SETTINGS="$tmpfile" "$claude_bin" --settings "$tmpfile" "${claude_args[@]}"
 }
