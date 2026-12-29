@@ -42,14 +42,3 @@ rules = [
   { name = "*.zsh", fg = "#2aa198" },
   { name = "*.fish", fg = "#2aa198" },
 ]
-
-# Fallback theme
-[manager]
-cwd = { fg = "cyan" }
-hovered = { reversed = true }
-preview_hovered = { underline = true }
-
-[status]
-separator_open = ""
-separator_close = ""
-mode_normal = { fg = "black", bg = "cyan", bold = true }

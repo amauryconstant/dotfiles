@@ -550,7 +550,7 @@ cmd_restic() {
     _secure_delete "$tmpfile"
 
     # Re-encrypt in chezmoi
-    if chezmoi managed 2>/dev/null | grep -q "\.local/share/backups/.restic-password"; then
+    if grep -q "\.local/share/backups/.restic-password" <<<"$(chezmoi managed 2>/dev/null)"; then
         ui_step "Re-encrypting password in chezmoi"
         local encrypted_restic
         encrypted_restic=$(chezmoi source-path "$RESTIC_PASSWORD_FILE" 2>/dev/null || true)

@@ -1,4 +1,4 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 
 # Script: session-save.sh
 # Purpose: Save Hyprland session using hyprdrover with CWD enrichment + launch command mapping

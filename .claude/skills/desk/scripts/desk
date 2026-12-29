@@ -97,7 +97,7 @@ start_shell() {
 	for _ in $(seq 1 50); do
 		# Loaded is not drawn: wait for the first layer surface, or a shot is an empty desktop.
 		if grep -q 'Configuration Loaded' "$root/quickshell.log" 2>/dev/null &&
-			(nested_env && hyprctl layers | grep -q 'namespace: quickshell'); then
+			grep -q 'namespace: quickshell' <<<"$(nested_env && hyprctl layers)"; then
 			return 0
 		fi
 		sleep 0.2

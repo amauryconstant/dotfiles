@@ -1,4 +1,4 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 # ============================================================================
 # Hyprland Dynamic Keybinding Cheatsheet
 # ============================================================================
@@ -99,12 +99,12 @@ category_from_description() {
         *workspace* | *scratchpad*) echo "Workspaces" ;;
         *focus* | *"move window"* | *resize* | *swap* | *float* | *fullscreen* | *"close window"* | *pseudo* | *split* | *pop*) echo "Windows" ;;
         *shrink* | *expand* | *"in group"* | *"other monitor"* | *"rogue windows"* | *picture-in-picture*) echo "Windows" ;;
-        *volume* | *mute* | *brightness* | *play* | *track* | *player* | *media*) echo "Media and Hardware" ;;
+        *volume* | *mute* | *brightness* | *play* | *track* | *media*) echo "Media and Hardware" ;;
         *audio* | *pause* | *touchpad* | *bluetooth* | *wifi* | *battery* | *lid*) echo "Media and Hardware" ;;
         *screenshot* | *record* | *capture* | *"qr"* | *"text extraction"*) echo "Capture" ;;
         *theme* | *wallpaper* | *nightlight* | *"night light"* | *gaps* | *bar*) echo "Appearance" ;;
         *"dark mode"* | *"monitor switcher"* | *zoom* | *"color picker"*) echo "Appearance" ;;
-        *launch* | *terminal* | *browser* | *"file manager"* | *launcher* | *menu* | *clipboard*) echo "Applications" ;;
+        *launch* | *terminal* | *browser* | *"file manager"* | *menu* | *clipboard*) echo "Applications" ;;
         *lock* | *idle* | *power* | *exit* | *reload* | *sleep* | *suspend*) echo "System Control" ;;
         *notification* | *"keybinding help"* | *"activity monitor"* | *settings*) echo "System Control" ;;
         *dictation* | *voice* | *voxtype* | *kanata* | *layer*) echo "Input" ;;
@@ -129,7 +129,7 @@ get_category() {
         "movewindow"|"resizewindow") echo "Window Movement" ;;
         "killactive"|"togglefloating"|"pseudo"|"togglesplit") echo "Window Management" ;;
         "fullscreen") echo "Toggle Functions" ;;
-        "togglespecialworkspace"|"movetoworkspace") echo "Special Workspaces" ;;
+        "togglespecialworkspace") echo "Special Workspaces" ;;
         "exit") echo "System Control" ;;
         *) echo "Other Bindings" ;;
     esac

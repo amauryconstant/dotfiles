@@ -1,4 +1,4 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 
 # Script: session-restore.sh
 # Purpose: Restore Hyprland session using enriched data with proper launch commands
@@ -146,7 +146,8 @@ validate_workspace() {
         log_debug "session-restore: using saved workspace=$workspace_id"
         echo "$workspace_id"
     else
-        local current=$(hyprctl activeworkspace -j 2>/dev/null | jaq -r '.id' || echo "1")
+        local current
+        current=$(hyprctl activeworkspace -j 2>/dev/null | jaq -r '.id' || echo "1")
         log_debug "session-restore: invalid workspace id='$workspace_id', falling back to current=$current"
         echo "$current"
     fi

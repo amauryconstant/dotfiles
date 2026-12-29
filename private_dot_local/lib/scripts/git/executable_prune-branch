@@ -6,6 +6,7 @@
 
 # Source UI library (supports direct execution)
 if [ -n "$UI_LIB" ] && [ -f "$UI_LIB" ]; then
+    # shellcheck source=/dev/null
     . "$UI_LIB"
 elif [ -f "$HOME/.local/lib/scripts/core/gum-ui.sh" ]; then
     . "$HOME/.local/lib/scripts/core/gum-ui.sh"

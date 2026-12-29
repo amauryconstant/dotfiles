@@ -70,11 +70,9 @@ if [ "$(echo "$monitors" | jaq 'length')" -gt 1 ]; then
 
     # Parse slurp output: output x,y widthxheight
     output=$(echo "$selection" | cut -d' ' -f1)
-    geometry=$(echo "$selection" | cut -d' ' -f3)
 else
     # Single monitor - record full output
     output=$(echo "$monitors" | jaq -r '.[0].name')
-    geometry=""
 fi
 
 # Determine output filename with timestamp

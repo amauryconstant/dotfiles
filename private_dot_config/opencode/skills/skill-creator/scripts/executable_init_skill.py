@@ -1,4 +1,4 @@
-# !/usr/bin/env python3
+#!/usr/bin/env python3
 
 """
 Skill Initializer - Creates a new skill from template
@@ -131,7 +131,7 @@ def main():
     # TODO: Add actual script logic here
     # This could be data processing, file conversion, API calls, etc.
 
-if **name** == "**main**":
+if __name__ == "__main__":
     main()
 '''
 
@@ -332,5 +332,5 @@ def main():
     else:
         sys.exit(1)
 
-if **name** == "**main**":
+if __name__ == "__main__":
     main()

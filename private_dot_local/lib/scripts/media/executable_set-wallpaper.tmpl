@@ -40,7 +40,7 @@ fi
 # can be running before it has enumerated outputs, so "awww img" fails
 # with "none of the requested outputs are valid" if called too early.
 READY_ATTEMPTS=10
-until awww query 2>/dev/null | grep -q .; do
+until [ -n "$(awww query 2>/dev/null)" ]; do
     READY_ATTEMPTS=$((READY_ATTEMPTS - 1))
     if [ "$READY_ATTEMPTS" -le 0 ]; then
         {{ includeTemplate "log_error" "awww daemon did not report any outputs in time" }}
