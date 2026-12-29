@@ -46,6 +46,8 @@ check() {
 
 check "succeeds at once, newlines kept" 0 "" 0 1 $'rendered\n\n'
 check "retries a vanished file" 2 "$vanished" 0 3 $'rendered\n\n'
-check "gives up after five tries" 9 "$vanished" 1 5 ""
+check "retries a directory vanishing before the open" 1 "${vanished/lstat/open}" 0 2 $'rendered\n\n'
+check "retries a directory vanishing mid-read" 1 "${vanished/lstat/readdirent}" 0 2 $'rendered\n\n'
+check "gives up after ten tries" 99 "$vanished" 1 10 ""
 check "does not retry a template error" 9 "chezmoi: template: a:1: boom" 1 1 ""
 exit "$status"

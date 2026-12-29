@@ -10,7 +10,7 @@
 chezmoi_retry() {
 	local out="" err rc=0
 	err=$(mktemp) || return 1
-	for _ in 1 2 3 4 5; do
+	for _ in {1..10}; do
 		rc=0
 		# The x keeps the trailing newlines $() would strip.
 		out=$(
@@ -20,7 +20,9 @@ chezmoi_retry() {
 			exit "$r"
 		) || rc=$?
 		((rc != 0)) || break
-		grep -qE '^chezmoi: lstat .*: no such file or directory' "$err" || break
+		# A vanished file fails lstat, a vanished directory open or readdirent.
+		grep -qE '^chezmoi: (lstat|open|readdirent) .*: no such file or directory' "$err" || break
+		sleep 0.1
 	done
 	cat "$err" >&2
 	rm -f "$err"
