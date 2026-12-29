@@ -6,13 +6,13 @@
 #
 # WHY run_onchange (not run_once): Voxtype ships its binary as a swappable variant
 # behind /usr/bin/voxtype. A voxtype-bin package upgrade can reset that symlink to the
-# CPU default, which crashes the daemon when a GPU/ONNX engine (Parakeet/Cohere) is
+# CPU default, which crashes the daemon when a GPU/ONNX engine (Cohere) is
 # configured. A run_once script ran only at first install and never recovered from this.
 # The hash below embeds the *installed voxtype version*, so this script re-runs on every
 # upgrade and re-selects the correct ONNX/CUDA variant — self-healing across upgrades.
 #
 # Config hash (restarts the daemon on config-only edits): {{ include "private_dot_config/voxtype/config.toml.tmpl" | sha256sum }}
-# Hash: {{ printf "voxtype=%s features=%s chassis=%s engine=%s" (output "sh" "-c" "{ command -v voxtype >/dev/null 2>&1 && voxtype --version || echo none; } | tr -d '\\n'") (.features.voxtype | toJson) .chassisType ((eq .chassisType "laptop") | ternary "cohere-q4f16-only" "cohere-fp16+parakeet") }}
+# Hash: {{ printf "voxtype=%s features=%s chassis=%s engine=%s" (output "sh" "-c" "{ command -v voxtype >/dev/null 2>&1 && voxtype --version || echo none; } | tr -d '\\n'") (.features.voxtype | toJson) .chassisType ((eq .chassisType "laptop") | ternary "cohere-q4f16-only" "cohere-fp16") }}
 
 {{ includeTemplate "log_start" "Configuring Voxtype speech-to-text..." }}
 
@@ -47,7 +47,7 @@ else
     # Engine + GPU variant selection (idempotent, version- and CPU-aware)
     #
     # voxtype 0.7.x binaries: CPU Whisper (voxtype-avx2), ONNX CPU (voxtype-onnx-avx2),
-    # ONNX GPU (voxtype-onnx-cuda-12/-13, voxtype-onnx-migraphx). Parakeet/Cohere/Moonshine
+    # ONNX GPU (voxtype-onnx-cuda-12/-13, voxtype-onnx-migraphx). Cohere/Moonshine
     # all need an ONNX binary.
     #
     # IMPORTANT: the ONNX *GPU* binaries are built with AVX-512. CPUs without it (Intel
@@ -92,7 +92,7 @@ else
                 if want_gpu; then
                     sudo voxtype setup gpu --enable || {{ includeTemplate "log_warning" "GPU enable failed — staying on ONNX CPU" }}
                 else
-                    {{ includeTemplate "log_info" "CPU lacks AVX-512 (or no NVIDIA) → ONNX runs on CPU; Parakeet/Cohere are CPU-only here" }}
+                    {{ includeTemplate "log_info" "CPU lacks AVX-512 (or no NVIDIA) → ONNX runs on CPU; Cohere is CPU-only here" }}
                 fi
                 {{ includeTemplate "log_success" "ONNX engine enabled ($(readlink -f /usr/bin/voxtype))" }}
                 ;;
@@ -104,7 +104,6 @@ else
     # so a half-downloaded one is repaired; without --activate the config is
     # never written.
     #   Cohere   (default, SUPER+T)
-    #   Parakeet (fast English push-to-talk + streaming) [desktop only]
     # ------------------------------------------------------------------------
     download_model() {
         {{ includeTemplate "log_step" "Checking model $1..." }}
@@ -115,8 +114,6 @@ else
     download_model cohere-transcribe-q4f16
     {{- else }}
     download_model cohere-transcribe-fp16
-    download_model parakeet-tdt-0.6b-v3
-    download_model parakeet-unified-en-0.6b
     {{- end }}
 
     # The config's `[osd] style` package is generated, not deployed: write it
@@ -143,12 +140,8 @@ else
 
     echo ""
     echo "  Voxtype Speech-to-Text:"
-    echo "    SUPER+T        → Cohere    (default, multilingual, push-to-talk)"
-    {{- if ne .chassisType "laptop" }}
-    echo "    SUPER+ALT+T    → Parakeet  (live streaming dictation, toggle)"
-    echo "    SUPER+CTRL+T   → Parakeet  (fast English, push-to-talk)"
-    {{- end }}
-    echo "    SUPER+CTRL+SHIFT+T → Cohere, French"
+    echo "    SUPER+T        → Cohere    (default, English, push-to-talk)"
+    echo "    SUPER+ALT+T    → Cohere, French"
     echo "    SUPER+CTRL+V   → paste the last dictation"
     echo "    Active binary: $(readlink -f /usr/bin/voxtype 2>/dev/null || echo unknown)"
     echo ""

@@ -3,20 +3,15 @@
 # See: https://voxtype.io  and  https://github.com/peteonrails/voxtype
 #
 # Engine map (Hyprland bindings in hypr/conf/bindings/voice.lua):
-#   SUPER+T        → Cohere    push-to-talk (DEFAULT — #1 Open ASR, multilingual incl. FR)
-#   SUPER+ALT+T    → Parakeet  streaming toggle (live incremental text, English) [desktop only]
-#   SUPER+CTRL+T   → Parakeet  push-to-talk (fast English-only alternative) [desktop only]
-#   SUPER+CTRL+SHIFT+T → Cohere push-to-talk, forced French
+#   SUPER+T        → Cohere    push-to-talk (DEFAULT — #1 Open ASR, English; French has its own bind)
+#   SUPER+SHIFT+T  → cancel dictation
+#   SUPER+ALT+T    → Cohere push-to-talk, forced French
 #   SUPER+CTRL+V   → paste the last dictation again
 #
-# Cohere benched ~1.45s for 11s audio on the i9-13900K (CPU) — ~7x realtime, only
-# marginally slower than Parakeet, so it's the everyday default. Streaming stays on
-# Parakeet (Cohere is encoder-decoder, not cache-aware-streaming capable).
-#
-# Laptop is RAM-constrained: only Cohere (q4f16) is configured there — Parakeet
-# and Whisper sections below are omitted entirely on laptop.
+# Cohere benched ~1.45s for 11s audio on the i9-13900K (CPU) — ~7x realtime.
+# Laptop is RAM-constrained: q4f16 there, fp16 on desktop.
 
-engine = "cohere"  # default engine; per-recording override via --model <name> (voxtype 0.7.5 has no --engine flag)
+engine = "cohere"  # default engine; per-recording override via --model <name>
 
 [hotkey]
 enabled = false  # Hyprland bindings drive recording, not the built-in evdev hotkey
@@ -29,9 +24,7 @@ enabled = false  # Hyprland bindings drive recording, not the built-in evdev hot
 # silence AND killed the playback sink.
 device = "default"
 sample_rate = 16000
-# Safety backstop shared by ALL recording modes (push-to-talk + streaming toggle —
-# voxtype has no per-mode duration setting). Push-to-talk is already bounded by
-# key-release in practice, so 180s mainly gives streaming dictation headroom.
+# Safety backstop: push-to-talk is already bounded by key release.
 max_duration_secs = 180
 pause_media = true  # Pause MPRIS players (Spotify, Firefox, VLC) while dictating
 stop_tail_ms = 300  # keep capturing after key release, so last words survive
@@ -48,25 +41,6 @@ model = "large-v3-turbo"  # retained fallback; multilingual slot now uses Cohere
 language = "auto"
 translate = false
 on_demand_loading = true  # load model only when recording starts
-
-[parakeet]
-model = "parakeet-tdt-0.6b-v3"  # primary engine (SUPER+T)
-# Cache-aware streaming (SUPER+ALT+T toggle). Streaming auto-uses the unified
-# streaming model (parakeet-unified-en-0.6b) when toggled.
-# NOTE: voxtype 1.0 adds `streaming = true` here, but it *forces* toggle activation
-# for every Parakeet recording — that would break the SUPER+CTRL+T push-to-talk
-# binding. Left unset on purpose; the tuning keys below still apply.
-streaming_chunk_secs = 0.5
-streaming_left_context_secs = 2.0
-streaming_right_context_secs = 0.5
-
-# SUPER+ALT+T: `record toggle --profile stream`. A bare toggle would record the
-# default engine (Cohere, batch).
-[profiles.stream]
-engine = "parakeet"
-model = "parakeet-unified-en-0.6b"
-streaming = true
-output_mode = "type"
 {{- end }}
 
 [cohere]
@@ -75,14 +49,13 @@ output_mode = "type"
 # timer + voxtype-record wrapper this repo used to carry. Cold load ~3s.
 on_demand_loading = true
 # q4f16 on laptop (RAM-constrained, Cohere-only STT); fp16 on desktop (unchanged default)
-model = "{{ if eq .chassisType "laptop" }}cohere-transcribe-q4f16{{ else }}cohere-transcribe-fp16{{ end }}"  # DEFAULT engine (SUPER+T), #1 Open ASR, multilingual
+model = "{{ if eq .chassisType "laptop" }}cohere-transcribe-q4f16{{ else }}cohere-transcribe-fp16{{ end }}"  # DEFAULT engine (SUPER+T), #1 Open ASR; language unset = English, `--language fr` overrides per recording
 
 [output]
 # Paste at the cursor (clipboard + synthesized paste keystroke, Ctrl+Shift+V in
 # terminals). The text stays on the clipboard if the keystroke fails.
 mode = "paste"
-# hyprland first (paste only), wtype next; the streaming profile types, and
-# skips the hyprland entry.
+# hyprland first, wtype next.
 driver_order = ["hyprland", "wtype", "clipboard"]
 fallback_to_clipboard = true
 auto_submit = false  # don't send Enter after transcription

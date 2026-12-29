@@ -91,21 +91,17 @@ Per-monitor independent workspaces 1–10 via hyprsplit (`split:*` dispatchers).
 | `SUPER+SHIFT+Y` | Toggle dark mode (darkman) |
 | `SUPER+SHIFT+CTRL+Space` | Theme menu |
 
-### Voice dictation (`voice.conf.tmpl`)
+### Voice dictation (`voice.conf`)
 
 No submap is used: modifier interference is voxtype's own `wait_for_modifier_release`.
 A submap would stay latched for the whole transcription (voxtype has no post-recording hook),
-killing every other keybinding for 1-10s after each dictation. Parakeet bindings are
-**desktop-only** — gated `{{ if ne .chassisType "laptop" }}` because the laptop is
-Cohere-only (RAM).
+killing every other keybinding for 1-10s after each dictation.
 
 | Keys | Action |
 |------|--------|
-| `SUPER+T` | Cohere push-to-talk (default, multilingual) |
+| `SUPER+T` | Cohere push-to-talk (default, English) |
 | `SUPER+SHIFT+T` | Cancel dictation (discard recording/transcription) |
-| `SUPER+ALT+T` | Parakeet streaming toggle *(desktop)* |
-| `SUPER+CTRL+T` | Parakeet push-to-talk *(desktop)* |
-| `SUPER+CTRL+SHIFT+T` | Cohere push-to-talk, forced French |
+| `SUPER+ALT+T` | Cohere push-to-talk, forced French |
 | `SUPER+CTRL+V` | Paste the last dictation again |
 
 ### Media keys (`media-keys.conf`)
@@ -153,7 +149,7 @@ Each file below has a parallel `.lua` twin (inactive until the Lua entry point i
 | `screenshots.conf` | Screenshots and recording |
 | `system-control.conf` | Lock, power, menus, help |
 | `theme-session.conf` | Theme switching, dark mode |
-| `voice.conf.tmpl` | Voxtype dictation (chassis-gated) |
+| `voice.conf` | Voxtype dictation (static, no chassis gate) |
 | `window-management.conf` | Close, float, fullscreen, scratchpad |
 | `window-resizing.conf` | Resize + mouse binds |
 | `workspace-management.conf` | Workspaces + monitors (hyprsplit) |
