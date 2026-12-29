@@ -162,7 +162,11 @@ hooks {
   }
   ["commit-msg"] {
     steps {
-      ["commit-subject"] = run("\(lint)/commit-msg.sh {{commit_msg_file}}")
+      // Not run(): an exclude makes hk skip a step that matches no file, and a message
+      // hook has none.
+      ["commit-subject"] {
+        check = new CommandSpec { command = "\(lint)/commit-msg.sh {{commit_msg_file}}"; effect = "read" }
+      }
     }
   }
 }
