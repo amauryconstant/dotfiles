@@ -169,6 +169,7 @@ packages:
         - spicetify-cli # Spotify theme CLI
         # File management & navigation
         - broot # Tree navigator for large directories
+        - python-hjson # hjson CLI: parse check for broot configs (hk lint)
         - yazi # Blazing fast TUI file manager
         - unarchiver # Universal archive extractor (unar, lsar)
         # Image & document processing

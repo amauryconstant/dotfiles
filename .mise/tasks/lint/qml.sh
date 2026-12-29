@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Lint the QML tree: render templates, qmllint, qmlformat check"
+#MISE description="Lint the QML tree: render templates, qmllint"
 #MISE quiet=true
 set -euo pipefail
 
@@ -8,17 +8,14 @@ set -euo pipefail
 # unknown properties alike, and a qmlformat with no --check. The usable Qt6
 # tools ship in qt6-declarative and are NOT on $PATH. Never use the bare names.
 QMLLINT=/usr/lib/qt6/bin/qmllint
-QMLFORMAT=/usr/lib/qt6/bin/qmlformat
 
 src="private_dot_config/quickshell"
 [[ -d "$src" ]] || exit 0
 
-for bin in "$QMLLINT" "$QMLFORMAT"; do
-	[[ -x "$bin" ]] || {
-		echo "❌ $bin missing — install qt6-declarative" >&2
-		exit 1
-	}
-done
+[[ -x "$QMLLINT" ]] || {
+	echo "❌ $QMLLINT missing — install qt6-declarative" >&2
+	exit 1
+}
 
 tmp=$(mktemp -d)
 shim=$(mktemp -d)
@@ -59,18 +56,3 @@ mapfile -t rendered < <(find "$tmp" -name '*.qml' -type f | sort)
 # qmllint cannot see. Do NOT widen this list to silence unrelated noise — an
 # over-broad exemption turns this whole task back into a no-op.
 "$QMLLINT" -W 0 --uncreatable-type disable "${qmllint_args[@]}" "${rendered[@]}"
-
-# qmlformat 6.11 has no --check/--verify, so compare against its own output.
-# Source *.qml only: a rendered template has no source to write back to, the
-# same reason format:lua is *.lua only.
-status=0
-while IFS= read -r file; do
-	if ! "$QMLFORMAT" "$file" | diff -q - "$file" >/dev/null; then
-		echo "❌ $file is not qmlformat-clean" >&2
-		"$QMLFORMAT" "$file" | diff -u "$file" - | head -30 >&2
-		status=1
-	fi
-done < <(git ls-files -- "$src/*.qml")
-
-[[ "$status" -eq 0 ]] || echo "Fix with: mise run format:qml" >&2
-exit "$status"

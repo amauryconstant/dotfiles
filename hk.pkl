@@ -1,21 +1,168 @@
-amends "package://github.com/jdx/hk/releases/download/v2.12.0/hk@2.12.0#/Config.pkl"
+// The only list of checks: git hooks, Claude's edit and Stop hooks and `mise run lint`
+// all run it. How to add a step: .claude/rules/mise-hk.md. Every step only reads and
+// declares it, or `hk --safe` refuses the whole run. Logic lives in .mise/tasks/lint/.
+amends "hk:/Config.pkl"
 
-// Git hook runner (replaced pre-commit). Each step runs one mise task; staged-file
-// selection and template rendering live in .mise/tasks/lint/*-staged.sh.
-// No top-level `steps`: `mise run lint` / `format` stay the canonical manual entry points.
+min_hk_version = "2.19.0"
+
+fail_fast = false
+
+local const excluded = List("_ai/**", ".claude/worktrees/**")
+
+local const lint = ".mise/tasks/lint"
+
+local function run(cmd: String): Step = new Step {
+  check = new CommandSpec { command = cmd; effect = "read" }
+  exclude = excluded
+}
+
+local function on(globs: List<String>, cmd: String): Step = (run(cmd)) { glob = globs }
+
+local shellScripts = new Step {
+  check = new CommandSpec { command = "\(lint)/shellcheck.sh {{files}}"; effect = "read" }
+  batch = true
+}
+
+local qmlTree = List("private_dot_config/quickshell/**/*.qml", "private_dot_config/quickshell/**/*.qml.tmpl")
+
+local chezmoiInputs = List(".chezmoidata/**", ".chezmoitemplates/**")
+
+local themeFiles =
+  List(
+    "private_dot_config/themes/**",
+    "private_dot_config/hypr/**",
+    "private_dot_config/hyprdynamicmonitors/**",
+    "private_dot_config/quickshell/**",
+  )
+
+// Judge one file at a time.
+local perFile = new Mapping<String, Step> {
+  ["shellcheck"] = (shellScripts) {
+    match_any =
+      List(
+        new FileSelector { glob = List("**/*.sh", "**/*.bash", "**/*.sh.tmpl", "**/*.bash.tmpl") },
+        new FileSelector { types = List("sh", "bash") },
+      )
+    exclude = List("_ai/**", ".claude/worktrees/**", ".chezmoiscripts/**")
+  }
+  // Editing one re-runs it on every machine, so these are judged only when changed.
+  ["shellcheck-chezmoiscripts"] = (shellScripts) {
+    glob = List(".chezmoiscripts/**/*.sh.tmpl")
+    exclude = excluded
+  }
+  // Ciphertext is mostly binary, which a step skips unless it says otherwise.
+  ["age-header"] = (on(List("**/*.age"), "\(lint)/age-header.sh {{files}}")) { allow_binary = true }
+  ["shebang"] = on(List("**/executable_*"), "\(lint)/shebang.sh {{files}}")
+  ["zsh"] =
+    on(
+      List(
+        "**/*.zsh",
+        "private_dot_config/zsh/dot_zfunctions/*",
+        "private_dot_config/zsh/dot_zcompletions/*",
+        "private_dot_config/zsh/dot_zshrc",
+        "private_dot_config/zsh/dot_zshenv",
+        "private_dot_config/zsh/dot_zlogin",
+        "private_dot_config/zsh/dot_zlogout",
+        "private_dot_config/zsh/dot_zstyles",
+        "dot_zshenv",
+      ),
+      "\(lint)/zsh.sh {{files}}",
+    )
+  ["python"] = on(List("**/*.py"), "hk util python-check-ast {{files}}")
+  ["toml"] = (on(List("**/*.toml"), "\(lint)/toml.py {{files}}")) {
+    exclude = List("_ai/**", ".claude/worktrees/**", "**/symlink_*")
+  }
+  ["hjson"] = (on(List("**/*.hjson"), "\(lint)/hjson.sh {{files}}")) {
+    exclude = List("_ai/**", ".claude/worktrees/**", "**/symlink_*")
+  }
+  // modify_* are Go-template generators, which jq cannot parse.
+  ["json"] = (on(List("**/*.json", "**/*.jsonc"), "jq empty {{files}}")) {
+    exclude = List("_ai/**", ".claude/worktrees/**", "**/modify_*", "**/symlink_*")
+  }
+  ["yaml"] = on(List(".chezmoidata/**/*.yaml"), "yamllint -c .yamllint.yaml {{files}}")
+  ["markdown"] = on(List("**/opencode/**/*.md"), "markdownlint-cli2 {{files}}")
+  ["lua"] =
+    on(
+      List(
+        "private_dot_config/hypr/**/*.lua",
+        "private_dot_config/themes/**/*.lua",
+        "private_dot_config/dotfiles/**/*.lua",
+        "private_dot_config/hyprdynamicmonitors/**/*.lua",
+      ),
+      "stylua --check {{files}}",
+    )
+  ["qmlformat"] = on(List("private_dot_config/quickshell/**/*.qml"), "\(lint)/qmlformat.sh {{files}}")
+  ["qml-rules"] = on(qmlTree, "\(lint)/qml-rules.sh {{files}}")
+  ["systemd-units"] =
+    on(
+      List(
+        "private_dot_config/systemd/user/*.service",
+        "private_dot_config/systemd/user/*.timer",
+        ".thermal/*.service",
+      ),
+      "\(lint)/systemd-units.sh {{files}}",
+    )
+  ["merge-conflict"] = (run("hk util check-merge-conflict --assume-in-merge {{files}}")) { types = List("text") }
+  ["byte-order-marker"] = (run("hk util check-byte-order-marker {{files}}")) { types = List("text") }
+  ["mixed-line-ending"] = (run("hk util mixed-line-ending {{files}}")) { types = List("text") }
+  ["case-conflict"] = run("hk util check-case-conflict {{files}}")
+  ["hk-validate"] = on(List("hk.pkl"), "hk validate")
+}
+
+// Judge the whole tree. On a commit they always run: a glob would miss a deleted file
+// that is still referenced, or a renamed data key that breaks an unstaged template.
+local treeWide = new Mapping<String, Step> {
+  ["templates"] = run("\(lint)/templates.sh")
+  ["lua-tmpl"] = run("\(lint)/lua-tmpl.sh")
+  ["qml"] = run("\(lint)/qml.sh")
+  ["theme-contrast"] = run("\(lint)/theme-contrast.py")
+  ["theme-hex"] = run("\(lint)/theme-hex.sh")
+  ["private-prefix"] = run("\(lint)/private-prefix.sh")
+  ["hypr-lua"] = run("mise run lint:hypr-lua")
+}
+
+// The same steps outside a commit: run only when a relevant file is among those checked.
+local treeWideOnChange = new Mapping<String, Step> {
+  ["templates"] =
+    on(
+      List("**/*.tmpl", ".chezmoiignore", ".chezmoiremove") + chezmoiInputs,
+      "\(lint)/templates.sh {{files}}",
+    )
+  ["lua-tmpl"] =
+    on(List("private_dot_config/hypr/**/*.lua.tmpl") + chezmoiInputs, "\(lint)/lua-tmpl.sh {{files}}")
+  ["qml"] = on(qmlTree + chezmoiInputs, "\(lint)/qml.sh")
+  ["theme-contrast"] = on(themeFiles, "\(lint)/theme-contrast.py")
+  ["theme-hex"] = on(themeFiles, "\(lint)/theme-hex.sh")
+  ["private-prefix"] = run("\(lint)/private-prefix.sh")
+  // Resolves modules from the deployed ~/.config/hypr, so a module not applied yet
+  // fails with nothing an agent can do: `mise run lint` only.
+  ["hypr-lua"] = (on(List("private_dot_config/hypr/**"), "mise run lint:hypr-lua")) {
+    profiles = List("full")
+  }
+}
+
 hooks {
   ["pre-commit"] {
-    fix = false // lint only, never rewrite (use `mise run verify`)
+    fix = false // lint only, never rewrite (use `mise run format`)
     stash = "git" // lint the index, not unstaged worktree edits
     steps {
-      ["chezmoi-orphans"] { check = "mise run chezmoi:orphans" }
-      ["shellcheck-staged"] { check = "mise run lint:staged" }
-      ["chezmoi-sources"] { check = "mise run lint:chezmoi-sources" }
-      ["lua-staged"] { check = "mise run lint:lua-staged" }
-      ["qml-staged"] { check = "mise run lint:qml-staged" }
-      ["json-staged"] { check = "mise run lint:json-staged" }
-      ["yaml-staged"] { check = "mise run lint:yaml-staged" }
-      ["lint"] { check = "mise run lint" }
+      ...perFile
+      ...treeWide
+      // These two read the index, not the files they are given.
+      ["chezmoi-orphans"] = run("mise run chezmoi:orphans")
+      ["chezmoi-sources"] = run("mise run lint:chezmoi-sources")
+    }
+  }
+  ["check"] {
+    stash = "none"
+    steps {
+      ...perFile
+      ...treeWideOnChange
+    }
+  }
+  ["commit-msg"] {
+    steps {
+      ["commit-subject"] = run("\(lint)/commit-msg.sh {{commit_msg_file}}")
     }
   }
 }

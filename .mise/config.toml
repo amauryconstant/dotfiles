@@ -14,10 +14,11 @@ yamllint = "latest"
 stylua = "latest"
 lua-language-server = "latest"
 
+# The checks are listed once, in hk.pkl. The lint:* tasks below run one on its own.
 [tasks.lint]
+description = "Run every hk check over the whole tree (silent on success)"
 quiet = true
-description = "Run all linters"
-depends = ["lint:sh", "lint:yaml", "lint:json", "lint:lua", "lint:qml", "lint:qml-rules", "lint:md", "lint:theme-hex", "lint:private-prefix", "lint:theme-contrast", "lint:hypr-lua"]
+run = "hk check --all --safe --quiet --profile full --skip-step shellcheck-chezmoiscripts"
 
 [tasks.format]
 quiet = true

@@ -13,6 +13,13 @@
 [extend]
 useDefault = true
 
+# The default age rule matches classic keys only (AGE-SECRET-KEY-1...).
+[[rules]]
+id = "age-secret-key-pq"
+description = "age post-quantum identity"
+regex = '''AGE-SECRET-KEY-PQ-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}'''
+keywords = ["age-secret-key-pq-1"]
+
 [allowlist]
 description = "Repository-specific false positives"
 
