@@ -14,7 +14,7 @@ for AI assistants to verify APIs against actual code instead of guessing.
 |---------|---------------------|
 | chezmoi (never deployed to `~`) | `.chezmoiignore` → `_ai/` |
 | shellcheck / shfmt (whole-repo) | `.mise/config.toml` `format:sh`, `.mise/tasks/lint/sh.sh` |
-| pre-commit shellcheck (staged) | `.mise/tasks/lint/staged.sh` (`grep -v '^_ai/'`) |
+| every hk check (commit, `mise run lint`, Claude hooks) | `hk.pkl` `exclude` |
 | chezmoi orphans (staged deletions) | `.mise/tasks/chezmoi/orphans.sh` (skips `_ai/*`) |
 | markdownlint | `.markdownlint-cli2.jsonc` ignores |
 | prettier | `.prettierignore` |

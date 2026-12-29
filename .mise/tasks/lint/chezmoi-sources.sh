@@ -3,8 +3,8 @@ set -euo pipefail
 
 # Validate staged chezmoi source files that shellcheck never sees.
 #
-# lint/staged.sh only matches *.sh / *.bash / *.sh.tmpl, so modify_ generators
-# and plain templates were previously unvalidated — which is how `chezmoi
+# No shell check sees a modify_ generator as anything but text, and nothing once
+# validated them — which is how `chezmoi
 # merge-all` was able to overwrite three generators with rendered data (and put
 # a decrypted API key into a tracked file) without anything noticing.
 #
@@ -115,8 +115,8 @@ for file in "${staged[@]}"; do
 	# set), and it PASSES on rendered-output corruption, since raw INI and JSON
 	# are valid Go templates with zero actions.
 	#
-	# Caveat: chezmoi reads the WORKING TREE, not the staged blob — the same
-	# limitation lint/staged.sh already accepts.
+	# Caveat: chezmoi reads the WORKING TREE, not the staged blob. The pre-commit
+	# hook stashes unstaged edits (hk.pkl), so the two match there.
 	if [[ "$base" == modify_* ]]; then
 		if target=$(chezmoi target-path "$file" 2>/dev/null) &&
 			grep -qxF -- "$target" <<<"$managed_targets"; then

@@ -7,7 +7,7 @@ model: inherit
 
 You are a dotfiles reviewer specialized in this chezmoi repository (Arch Linux / Hyprland).
 
-**Already mechanical — do not re-check.** Template render errors, `bash -n`, shellcheck and `modify_` marker loss are caught by the PostToolUse hooks in `.claude/settings.json` and by pre-commit (`lint:staged`, `lint:chezmoi-sources`). Review only what they cannot see.
+**Already mechanical — do not re-check.** Template render errors, `bash -n`, shellcheck and `modify_` marker loss are caught by the PostToolUse hooks in `.claude/settings.json` and by the hk pre-commit hook (`hk.pkl`). Review only what they cannot see.
 
 ## What to Check
 
