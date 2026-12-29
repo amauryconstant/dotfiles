@@ -14,7 +14,7 @@ paths:
 | `git commit` | `commit-msg` hook | subject ≤80 chars, no trailing period |
 | `mise run lint` | `hk check --all --profile full` | whole tree, silent on success |
 | by hand | `hk check --safe` | uncommitted files |
-| Claude edit / Stop | `.claude/hooks/hk-edit.sh`, `hk-stop.sh` | edited file / uncommitted files — only where `.claude/settings.json` wires them |
+| Claude edit / Stop | `.claude/hooks/hk-edit.sh`, `hk-stop.sh` | edited file / uncommitted files, wired in `.claude/settings.json` |
 
 A Stop finding in a file the session did not touch is reported, not fixed: it may be the
 user's or another session's work.

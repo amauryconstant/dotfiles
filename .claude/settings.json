@@ -81,6 +81,10 @@
       "Bash(mise run:*)",
       "Bash(.claude/skills/desk/scripts/desk:*)",
       "Bash(mise tasks:*)",
+      "Bash(hk check:*)",
+      "Bash(hk validate:*)",
+      "Bash(hk builtins:*)",
+      "Bash(hk run pre-commit --plan:*)",
       "Bash(journalctl:*)",
       "Bash(hyprctl clients:*)",
       "Bash(hyprctl monitors:*)",
@@ -141,6 +145,9 @@
       "Bash(hyprpm:*)",
       "Bash(rage:*)",
       "Bash(age:*)"
+    ],
+    "ask": [
+      "Bash(mise run qmk:flash:*)"
     ]
   },
   "worktree": {
@@ -196,6 +203,12 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/unmerged-worktrees.sh",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/hk-stop.sh",
+            "timeout": 120,
+            "statusMessage": "running hk over uncommitted files"
           }
         ]
       }
@@ -217,38 +230,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty' 2>/dev/null); [[ \"$f\" =~ \\.sh$ && ! \"$f\" =~ \\.tmpl$ ]] || exit 0; out=$( { bash -n \"$f\" && shellcheck --severity=warning \"$f\"; } 2>&1 ) || { echo \"$out\" >&2; exit 2; }",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty' 2>/dev/null); [[ \"$f\" =~ \\.sh\\.tmpl$ ]] || exit 0; tmp=$(mktemp --suffix=.sh); out=$(chezmoi execute-template < \"$f\" 2>&1 > \"$tmp\") && out=$(shellcheck --severity=warning \"$tmp\" 2>&1); rc=$?; rm -f \"$tmp\"; [[ $rc -eq 0 ]] || { echo \"$out\" >&2; exit 2; }",
-            "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty' 2>/dev/null); [[ \"$f\" =~ \\.tmpl$ && ! \"$f\" =~ \\.sh\\.tmpl$ && ! \"$f\" =~ /modify_ && ! \"$f\" =~ \\.chezmoitemplates ]] || exit 0; out=$(chezmoi execute-template < \"$f\" 2>&1 >/dev/null) || { echo \"$out\" | head -5 >&2; exit 2; }",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty' 2>/dev/null); [[ \"$f\" =~ \\.chezmoidata/.*\\.yaml$ ]] || exit 0; out=$(mise run lint:yaml-file -- \"$f\" 2>&1) || { echo \"$out\" >&2; exit 2; }",
-            "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty' 2>/dev/null); [[ \"$f\" =~ private_dot_config/(hypr|themes|hyprdynamicmonitors|dotfiles)/.*\\.lua$ ]] || exit 0; out=$(mise run lint:lua-file -- \"$f\" 2>&1) || { echo \"$out\" >&2; exit 2; }",
-            "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty' 2>/dev/null); [[ \"$f\" =~ \\.(json|jsonc)$ && ! \"$f\" =~ /modify_ ]] || exit 0; out=$(mise run lint:json-file -- \"$f\" 2>&1) || { echo \"$out\" >&2; exit 2; }",
-            "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty' 2>/dev/null); [[ \"$f\" =~ private_dot_config/quickshell/.*\\.qml(\\.tmpl)?$ ]] || exit 0; out=$( { [[ \"$f\" == *.tmpl ]] || { /usr/lib/qt6/bin/qmlformat \"$f\" | diff -u \"$f\" - | head -20; }; \"$CLAUDE_PROJECT_DIR\"/.mise/tasks/lint/qml-rules.sh \"$f\" 2>&1; } 2>&1 ); [[ -z \"$out\" ]] || { echo \"$out\" >&2; exit 2; }",
-            "timeout": 15
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/hk-edit.sh",
+            "timeout": 30
           }
         ]
       }
@@ -256,6 +239,15 @@
   },
   "enabledPlugins": {
     "remember@claude-plugins-official": true,
-    "claude-code-setup@claude-plugins-official": true
+    "claude-code-setup@claude-plugins-official": true,
+    "mise@mise": true
+  },
+  "extraKnownMarketplaces": {
+    "mise": {
+      "source": {
+        "source": "github",
+        "repo": "jdx/mise"
+      }
+    }
   }
 }
