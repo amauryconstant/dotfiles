@@ -42,11 +42,8 @@ cases: Mapping<String, Mapping<String, Config.StepTest>> = new {
   ["ruff"] {
     ["accepts clean Python"] = passes("a.py", "x = 1\n")
     ["refuses an unused import"] = fails("a.py", "import os\n")
-    ["formats"] = fixes("a.py", "x=1\n", "x = 1\n")
-  }
-  ["python"] {
-    ["accepts a function"] = passes("a.py", "def f():\n    pass\n")
     ["refuses a syntax error"] = fails("a.py", "def (:\n")
+    ["formats"] = fixes("a.py", "x=1\n", "x = 1\n")
   }
   ["taplo"] {
     ["refuses bad spacing"] = fails("a.toml", "a=1\n")

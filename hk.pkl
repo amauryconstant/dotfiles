@@ -157,7 +157,6 @@ local perFile = new Mapping<String, Step> {
       ),
       "\(lint)/zsh.sh {{files}}",
     )
-  ["python"] = on(List("**/*.py"), "hk util python-check-ast {{files}}")
   ["toml"] = (on(List("**/*.toml"), "\(lint)/toml.py {{files}}")) {
     exclude = List("_ai/**", ".claude/worktrees/**", "**/symlink_*")
   }

@@ -34,7 +34,8 @@ _ai/
 
 LICENSE
 
-__pycache__
+# At any depth: running a script in the source tree leaves one behind.
+**/__pycache__
 
 # Broot build artifact (auto-generated marker file)
 private_dot_config/broot/launcher/

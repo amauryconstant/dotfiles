@@ -128,7 +128,7 @@ Commits are refused on unformatted files. Fixers never touch `.chezmoiscripts/`,
 `.chezmoitemplates/`, `*.tmpl`, `modify_*` or `symlink_*`: a changed byte there re-runs scripts on
 every machine. Markdown covers `**/opencode/**` only.
 
-Pre-commit (steps in parallel): formatting, shellcheck (by shebang, templates rendered), every plain template renders, parse checks (TOML, Python, Zsh, HJSON, JSON, YAML), qmllint, theme checks, systemd units, `*.age` header, hygiene, `chezmoi:orphans`, `lint:chezmoi-sources` (generator marker-loss vs HEAD + `chezmoi cat` render + gitleaks).
+Pre-commit (steps in parallel): formatting, shellcheck (by shebang, templates rendered), every plain template renders, ruff, parse checks (TOML, Zsh, HJSON, JSON, YAML), qmllint, theme checks, systemd units, `*.age` header, hygiene, `chezmoi:orphans`, `lint:chezmoi-sources` (generator marker-loss vs HEAD + `chezmoi cat` render + gitleaks).
 
 ---
 
