@@ -77,7 +77,10 @@
       "Edit(//home/amaury/.zshenv)",
       "Edit(//home/amaury/.config/zsh/**)",
       "mcp__mise__run_task",
-      "mcp__mise__install_tool"
+      "mcp__mise__install_tool",
+      "mcp__hk__start_check",
+      "mcp__hk__start_safe_check",
+      "mcp__hk__start_safe_fix"
     ]
   },
   "sandbox": {

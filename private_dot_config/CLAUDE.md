@@ -101,6 +101,8 @@
   therefore open, and the `deny` list is the fence — keep it complete (credentials, history,
   keyrings, rbw cache, browser profiles, CLI auth dirs)
 - Denies are **per account**: the personal account and plain `claude` have none, by choice
+- **MCP run tools are denied** (`mise` run/install, `hk` start_*): MCP servers run outside the Bash
+  sandbox, and these execute repo-editable commands (`hk --safe` trusts effects declared in `hk.pkl`)
 - **Bash sandbox** (`sandbox.*`): Read/Edit deny rules feed its `denyRead`/`denyWrite`, so
   `cat ~/.ssh/...` is blocked too. Needs `bubblewrap` + `socat` (`packages.yaml`);
   `failIfUnavailable` refuses to launch without them
