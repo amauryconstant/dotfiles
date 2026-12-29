@@ -3,7 +3,8 @@
 #MISE quiet=true
 set -euo pipefail
 
-root=$(git rev-parse --show-toplevel)
+# Not git: `hk test` runs this from a sandbox.
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 # shellcheck source=../../lib/render.sh
 source "$root/.mise/lib/render.sh"
 status=0

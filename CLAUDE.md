@@ -111,21 +111,24 @@ Recovery: `git checkout HEAD~1 && chezmoi apply` reverts to the prior committed 
 
 ### Lint & Format (mise)
 
-`mise` pins every linter/formatter; `hk.pkl` is the only list of checks (`[tools]` postinstall `hk install --mise` registers `pre-commit` + `commit-msg`). Adding a check: `.claude/rules/mise-hk.md`.
+`mise` manages every linter/formatter; `hk.pkl` is the only list of checks (`[tools]` postinstall `hk install --mise` registers `pre-commit` + `commit-msg`). Adding a check: `.claude/rules/mise-hk.md`.
 
 ```bash
 mise run lint       # every hk check over the whole tree; silent unless something fails
-mise run format     # sh + yaml + lua + qml + md, write mode
-mise run verify     # format, then lint (manual — pre-commit only lints, it never rewrites)
+mise run format     # every hk fixer (shell, Python, TOML, YAML, Lua, QML, opencode md, whitespace)
+mise run test       # sample inputs for each check and fixer, plus the Claude hooks
+mise run verify     # format, lint, test (manual — pre-commit only checks, it never rewrites)
 mise run chezmoi:orphans # staged deletions whose deployed target is not in .chezmoiremove (the pre-commit hook)
 mise run chezmoi:orphans -- --all # audit owned dirs (chezmoi unmanaged); exit 1 on leftovers, also after the commit
 ```
 
 **Deleting a deployed file's source?** Add its target to `.chezmoiremove` in the same commit: chezmoi never removes a target on its own, and `chezmoi apply` deletes the listed ones on every machine. A hand-run `rm` fixes one chassis. Stopping a running unit or process stays manual.
 
-Scope is deliberately narrow: markdown covers `**/opencode/**` only, yaml `.chezmoidata/` only. `format:lua` is `*.lua` only — templates are check-only (rendering discards the template actions).
+Commits are refused on unformatted files. Fixers never touch `.chezmoiscripts/`,
+`.chezmoitemplates/`, `*.tmpl`, `modify_*` or `symlink_*`: a changed byte there re-runs scripts on
+every machine. Markdown covers `**/opencode/**` only.
 
-Pre-commit (steps in parallel): shellcheck (by shebang, templates rendered), every plain template renders, parse checks (TOML, Python, Zsh, HJSON, JSON, YAML), stylua, qmllint/qmlformat, theme checks, systemd units, `*.age` header, hygiene, `chezmoi:orphans`, `lint:chezmoi-sources` (generator marker-loss vs HEAD + `chezmoi cat` render + gitleaks).
+Pre-commit (steps in parallel): formatting, shellcheck (by shebang, templates rendered), every plain template renders, parse checks (TOML, Python, Zsh, HJSON, JSON, YAML), qmllint, theme checks, systemd units, `*.age` header, hygiene, `chezmoi:orphans`, `lint:chezmoi-sources` (generator marker-loss vs HEAD + `chezmoi cat` render + gitleaks).
 
 ---
 

@@ -29,8 +29,14 @@ description = "Run every hk fixer over the whole tree"
 run = "hk fix --all --quiet"
 
 [tasks.verify]
-description = "Format, then lint"
-run = [{ task = "format" }, { task = "lint" }]
+description = "Format, lint, then test"
+run = [{ task = "format" }, { task = "lint" }, { task = "test" }]
+
+# test:hooks and test:render are .mise/tasks/test/; the hk samples are .mise/hk-tests.pkl.
+[tasks.test]
+quiet = true
+description = "Test the checks, fixers and hooks (silent on success)"
+depends = ["test:hk", "test:hooks", "test:render"]
 
 [tasks."format:sh"]
 quiet = true

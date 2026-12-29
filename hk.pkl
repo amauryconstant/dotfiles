@@ -3,13 +3,16 @@
 // declares its effect, or `hk --safe` refuses the whole run. Logic lives in .mise/tasks/lint/.
 amends "hk:/Config.pkl"
 
+import ".mise/hk-tests.pkl" as samples
+
 min_hk_version = "2.19.0"
 
 fail_fast = false
 
 local const excluded = List("_ai/**", ".claude/worktrees/**")
 
-local const lint = ".mise/tasks/lint"
+// Absolute: `hk test` runs each step inside a sandbox directory.
+local const lint = "{{root}}/.mise/tasks/lint"
 
 // Never rewritten: a changed byte under .chezmoiscripts/ or a partial re-runs scripts on
 // every machine, templates are not their target language, and symlink_* holds a path.
@@ -165,7 +168,7 @@ local perFile = new Mapping<String, Step> {
   ["json"] = (on(List("**/*.json", "**/*.jsonc"), "jq empty {{files}}")) {
     exclude = List("_ai/**", ".claude/worktrees/**", "**/modify_*", "**/symlink_*")
   }
-  ["yaml"] = on(List(".chezmoidata/**/*.yaml"), "yamllint -c .yamllint.yaml {{files}}")
+  ["yaml"] = on(List(".chezmoidata/**/*.yaml"), "yamllint -c {{root}}/.yamllint.yaml {{files}}")
   ["markdown"] = on(List("**/opencode/**/*.md"), "markdownlint-cli2 {{files}}")
   ["qml-rules"] = on(qmlTree, "\(lint)/qml-rules.sh {{files}}")
   ["systemd-units"] =
@@ -179,7 +182,7 @@ local perFile = new Mapping<String, Step> {
     )
   ["merge-conflict"] = (run("hk util check-merge-conflict --assume-in-merge {{files}}")) { types = List("text") }
   ["case-conflict"] = run("hk util check-case-conflict {{files}}")
-  ["hk-validate"] = on(List("hk.pkl"), "hk validate")
+  ["hk-validate"] = on(List("hk.pkl", ".mise/hk-tests.pkl"), "hk validate")
 }
 
 // Judge the whole tree. On a commit they always run: a glob would miss a deleted file
@@ -237,7 +240,10 @@ hooks {
   ["check"] {
     stash = "none"
     steps {
-      ...perFile
+      // `hk test` samples ride on this hook's steps.
+      for (name, step in perFile) {
+        [name] = (step) { tests = samples.cases.getOrNull(name) ?? new Mapping {} }
+      }
       ...treeWideOnChange
     }
   }
