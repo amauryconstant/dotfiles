@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck source=../../lib/render.sh
+source "$(git rev-parse --show-toplevel)/.mise/lib/render.sh"
+
 # Report deployed files left behind by a deleted chezmoi source.
 #
 # Usage: mise run chezmoi:orphans            staged deletions (the pre-commit hook)
@@ -58,7 +61,7 @@ IGNORE_UNMANAGED=(
 
 # Targets chezmoi already plans to delete on the next apply, relative to $HOME.
 # Status lines are ` D <path>`.
-pending=$(chezmoi status --include=remove 2>/dev/null | sed 's/^.. //' || true)
+pending=$(chezmoi_retry status --include=remove 2>/dev/null | sed 's/^.. //' || true)
 
 is_pending() {
 	[[ -n "$pending" ]] && grep -Fxq -- "$1" <<<"$pending"
@@ -90,7 +93,7 @@ if [[ "${1:-}" == "--all" ]]; then
 			is_ignored "$rel" && continue
 			is_pending "$rel" && continue
 			found+=("$rel")
-		done < <(chezmoi unmanaged "$dir" 2>/dev/null)
+		done < <(chezmoi_retry unmanaged "$dir" 2>/dev/null)
 	done
 	[[ "${#found[@]}" -gt 0 ]] || exit 0
 	report "${found[@]}"

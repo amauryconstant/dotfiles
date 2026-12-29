@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck source=../../lib/render.sh
+source "$(git rev-parse --show-toplevel)/.mise/lib/render.sh"
+
 # Validate staged chezmoi source files that shellcheck never sees.
 #
 # No shell check sees a modify_ generator as anything but text, and nothing once
@@ -33,7 +36,7 @@ validation_failed=0
 # /home/amaury/<path> for any file under an ignored directory.
 # `chezmoi cat` then fails with "not managed". So target-path cannot decide
 # whether a generator is runnable — membership in `chezmoi managed` can.
-managed_targets=$(chezmoi managed --path-style=absolute 2>/dev/null || true)
+managed_targets=$(chezmoi_retry managed --path-style=absolute 2>/dev/null || true)
 
 # has_marker <content> <marker-kind>
 #
@@ -122,7 +125,7 @@ for file in "${staged[@]}"; do
 			grep -qxF -- "$target" <<<"$managed_targets"; then
 			# Output is discarded deliberately: `chezmoi cat` on a decrypting
 			# target emits the DECRYPTED secret on stdout. Never log or tee it.
-			if ! chezmoi cat "$target" >/dev/null 2>/tmp/chezmoi-cat-err.$$; then
+			if ! chezmoi_retry cat "$target" >/dev/null 2>/tmp/chezmoi-cat-err.$$; then
 				echo "    ❌ $file"
 				echo "       generator failed to execute for target: $target"
 				sed 's/^/       /' /tmp/chezmoi-cat-err.$$ >&2 || true

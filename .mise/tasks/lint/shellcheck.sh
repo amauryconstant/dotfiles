@@ -4,12 +4,14 @@
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
+# shellcheck source=../../lib/render.sh
+source "$root/.mise/lib/render.sh"
 status=0
 for f in "$@"; do
 	if [[ "$f" == *.tmpl ]]; then
 		# Piped, never written to disk: a rendered template may hold a secret,
 		# and stdin keeps the repo's .shellcheckrc in effect.
-		if ! out=$(chezmoi execute-template --source "$root" <"$f" |
+		if ! out=$(chezmoi_retry execute-template --source "$root" --file "$f" |
 			shellcheck --rcfile "$root/.shellcheckrc" --severity=warning -f gcc - 2>&1); then
 			printf '%s\n' "$out" | sed "s|^-:|$f:|" >&2
 			status=1
