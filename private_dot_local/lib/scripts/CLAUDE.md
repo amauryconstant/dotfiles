@@ -508,7 +508,7 @@ Trust previous scripts succeeded (chezmoi stops if they fail). Don't add redunda
 
 - Pre-commit hook validates all staged scripts automatically
 - Templates pre-rendered before shellcheck validation
-- Use `git commit --no-verify` to skip (emergency only)
+- `git commit --no-verify` skips (user only, emergency; Claude is blocked from it)
 
 ---
 
@@ -524,8 +524,9 @@ Trust previous scripts succeeded (chezmoi stops if they fail). Don't add redunda
    - Quick-fix suggestions enabled
 
 2. **Pre-commit validation** (git hook):
-   - Validates all staged shell scripts via `mise run lint:staged`
-   - Templates pre-rendered before validation
+   - hk `shellcheck` step: scripts found by extension or shebang, so extensionless `executable_*` count
+   - Templates rendered and piped, never written to disk
+   - `.chezmoiscripts/` judged only when changed (editing one re-runs it)
    - Blocking on errors/warnings only
 
 3. **Centralized config** (`.shellcheckrc`):
@@ -545,11 +546,8 @@ chezmoi execute-template < script.sh.tmpl | shellcheck -
 # Check all scripts (via mise)
 mise run lint
 
-# Check staged scripts only (what pre-commit runs)
-mise run lint:staged
-
-# Skip pre-commit validation (emergency only)
-git commit --no-verify
+# Check chosen files the way the hook does
+hk check --safe path/to/script
 ```
 
 ### Disabled Error Codes

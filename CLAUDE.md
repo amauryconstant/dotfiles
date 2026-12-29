@@ -111,10 +111,10 @@ Recovery: `git checkout HEAD~1 && chezmoi apply` reverts to the prior committed 
 
 ### Lint & Format (mise)
 
-`mise` owns every linter/formatter and installs the pre-commit hook via hk (`hk.pkl`; `[tools]` postinstall `hk install --mise`).
+`mise` pins every linter/formatter; `hk.pkl` is the only list of checks (`[tools]` postinstall `hk install --mise` registers `pre-commit` + `commit-msg`). Adding a check: `.claude/rules/mise-hk.md`.
 
 ```bash
-mise run lint       # sh + yaml + json + lua (+ lua-tmpl) + qml + qml-rules + md + theme-contrast + theme-hex + hypr-lua; silent unless something fails
+mise run lint       # every hk check over the whole tree; silent unless something fails
 mise run format     # sh + yaml + lua + qml + md, write mode
 mise run verify     # format, then lint (manual — pre-commit only lints, it never rewrites)
 mise run chezmoi:orphans # staged deletions whose deployed target is not in .chezmoiremove (the pre-commit hook)
@@ -123,9 +123,9 @@ mise run chezmoi:orphans -- --all # audit owned dirs (chezmoi unmanaged); exit 1
 
 **Deleting a deployed file's source?** Add its target to `.chezmoiremove` in the same commit: chezmoi never removes a target on its own, and `chezmoi apply` deletes the listed ones on every machine. A hand-run `rm` fixes one chassis. Stopping a running unit or process stays manual.
 
-Scope is deliberately narrow: `lint:md` covers `**/opencode/**` only, `lint:yaml` covers `.chezmoidata/` only. `format:lua` is `*.lua` only — templates are check-only (rendering discards the template actions).
+Scope is deliberately narrow: markdown covers `**/opencode/**` only, yaml `.chezmoidata/` only. `format:lua` is `*.lua` only — templates are check-only (rendering discards the template actions).
 
-The hk pre-commit hook (`hk.pkl`, steps run in parallel) runs staged-file variants: `chezmoi:orphans`, `lint:staged` (shellcheck), `lint:chezmoi-sources` (generator marker-loss vs HEAD + `chezmoi cat` render + gitleaks), `lint:lua-staged`, `lint:qml-staged`, `lint:json-staged`, `lint:yaml-staged`, plus the full `lint`.
+Pre-commit (steps in parallel): shellcheck (by shebang, templates rendered), every plain template renders, parse checks (TOML, Python, Zsh, HJSON, JSON, YAML), stylua, qmllint/qmlformat, theme checks, systemd units, `*.age` header, hygiene, `chezmoi:orphans`, `lint:chezmoi-sources` (generator marker-loss vs HEAD + `chezmoi cat` render + gitleaks).
 
 ---
 

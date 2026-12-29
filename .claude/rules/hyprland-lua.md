@@ -128,7 +128,7 @@ hand-editing any covered Lua file (`hypr/`, `themes/*/hyprland.lua`, `dotfiles/`
 `find -name '*.lua'` does not match `*.lua.tmpl`, and stylua cannot read a template directly (Go
 template actions aren't valid Lua). `.mise/tasks/lint/lua-tmpl-file.sh` renders one first:
 `chezmoi execute-template … | stylua --check --stdin-filepath <name minus .tmpl> -`.
-`lua-staged.sh` dispatches staged `.tmpl` files to it, so pre-commit covers them too.
+The hk `lua-tmpl` step runs it over every one on each commit.
 
 **Check-only, never formatted in place** — rendering discards the template actions, so there is
 nothing for stylua to write back to.

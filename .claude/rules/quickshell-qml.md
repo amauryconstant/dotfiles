@@ -571,13 +571,13 @@ add a second, less reliable trigger for a change the shell can already see.
 ## Validation
 
 ```bash
-mise run lint:qml             # render whole tree, qmllint -W 0, qmlformat diff check
+mise run lint:qml             # render whole tree, qmllint -W 0
 mise run format:qml           # qmlformat --inplace, *.qml only (a template has nothing to write back to)
 mise run lint:theme-contrast  # WCAG pairs across all 8 colorsets (part of lint)
 ```
 
-Both are wired into `[tasks.lint]`/`[tasks.format]` and into the hk pre-commit hook via
-`.mise/tasks/lint/qml-staged.sh`.
+All run from `hk.pkl` (steps `qml`, `qmlformat`, `qml-rules`, `theme-contrast`), so on
+commit and in `mise run lint`.
 
 `mise run lint:qml-rules` (part of `lint`) mechanizes the traps above that qmllint cannot see:
 `import "root:/"`, `function escape(`, an `execDetached` without `Config.detach`, an `IpcHandler`
