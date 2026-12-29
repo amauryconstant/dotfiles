@@ -31,8 +31,9 @@ tmp=$(mktemp "$target.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 
 {{ includeTemplate "log_step" "Deep-merging declared keys..." }}
+# The merge never removes a key, so retired ones are deleted here: advisorModel (advisor shut down).
 # shellcheck disable=SC2016 # $seed is a jaq variable
-jaq --argjson seed "$seed" '. * $seed' "$target" > "$tmp"
+jaq --argjson seed "$seed" '. * $seed | del(.advisorModel)' "$target" > "$tmp"
 chmod 600 "$tmp"
 mv "$tmp" "$target"
 
