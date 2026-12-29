@@ -17,7 +17,7 @@ theme="$1"
 SCRIPTS="$HOME/.local/lib/scripts/desktop"
 
 if ! "$SCRIPTS/session-locked"; then
-    exec "$SCRIPTS/theme-switcher" switch "$theme"
+	exec "$SCRIPTS/theme-switcher" switch "$theme"
 fi
 
 # Locked: wait, detached, so darkman's handler returns. The switch is resolved
@@ -27,12 +27,12 @@ printf '%s\n' "$theme" >"$PENDING"
 
 # 0 = locked; keep waiting. Anything else = unlocked or unknown.
 (
-    while "$SCRIPTS/session-locked"; do
-        sleep 2
-    done
-    # Let the lock surface finish tearing down before reloading.
-    sleep 2
-    pending=$(cat "$PENDING" 2>/dev/null) || exit 0
-    rm -f "$PENDING"
-    exec "$SCRIPTS/theme-switcher" switch "$pending"
+	while "$SCRIPTS/session-locked"; do
+		sleep 2
+	done
+	# Let the lock surface finish tearing down before reloading.
+	sleep 2
+	pending=$(cat "$PENDING" 2>/dev/null) || exit 0
+	rm -f "$PENDING"
+	exec "$SCRIPTS/theme-switcher" switch "$pending"
 ) </dev/null >/dev/null 2>&1 &

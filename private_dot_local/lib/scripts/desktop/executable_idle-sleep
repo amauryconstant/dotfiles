@@ -13,10 +13,10 @@
 # is ever configured, this upgrades itself with no config change.
 
 CAN_STH=$(busctl call org.freedesktop.login1 /org/freedesktop/login1 \
-    org.freedesktop.login1.Manager CanSuspendThenHibernate 2>/dev/null)
+	org.freedesktop.login1.Manager CanSuspendThenHibernate 2>/dev/null)
 
 if [ "$CAN_STH" = 's "yes"' ]; then
-    exec systemctl suspend-then-hibernate
+	exec systemctl suspend-then-hibernate
 fi
 
 exec systemctl suspend

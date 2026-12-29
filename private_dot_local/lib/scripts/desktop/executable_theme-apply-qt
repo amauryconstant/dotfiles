@@ -8,7 +8,7 @@
 THEME_DIR="$HOME/.config/themes/current"
 
 if [ ! -L "$THEME_DIR" ]; then
-    exit 0  # No current theme set, skip silently
+	exit 0 # No current theme set, skip silently
 fi
 
 THEME_NAME=$(basename "$(readlink "$THEME_DIR")")
@@ -18,17 +18,17 @@ THEME_NAME=$(basename "$(readlink "$THEME_DIR")")
 VARIANT=$("${SCRIPTS_DIR:-$HOME/.local/lib/scripts}/desktop/theme-switcher" variant "$THEME_NAME")
 
 case "$VARIANT" in
-    light)
-        QT_STYLE="Breeze"
-        ICON_THEME="breeze"
-        ;;
-    dark)
-        QT_STYLE="Breeze"
-        ICON_THEME="breeze-dark"
-        ;;
-    *)
-        exit 0  # Unknown theme, skip
-        ;;
+light)
+	QT_STYLE="Breeze"
+	ICON_THEME="breeze"
+	;;
+dark)
+	QT_STYLE="Breeze"
+	ICON_THEME="breeze-dark"
+	;;
+*)
+	exit 0 # Unknown theme, skip
+	;;
 esac
 
 # qt5ct configuration file
@@ -36,11 +36,11 @@ QT5CT_CONF="$HOME/.config/qt5ct/qt5ct.conf"
 
 # Skip if qt5ct not installed or config doesn't exist
 if ! command -v qt5ct >/dev/null 2>&1; then
-    exit 0
+	exit 0
 fi
 
 if [ ! -f "$QT5CT_CONF" ]; then
-    exit 0
+	exit 0
 fi
 
 # Update Qt theme using sed (simpler than jaq for INI files)

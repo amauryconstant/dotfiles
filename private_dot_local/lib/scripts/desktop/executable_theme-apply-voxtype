@@ -13,25 +13,25 @@ mkdir -p "$style" || exit 1
 
 # The manifest is written even with no theme: a missing package breaks the OSD.
 {
-    printf 'name = "dotfiles"\nversion = "1.0.0"\n'
-    printf 'description = "Current dotfiles theme"\npalette = "package"\n'
-    if [ -r "$colors" ]; then
-        # shellcheck source=/dev/null
-        . "$colors"
-        printf '\n[colors]\n'
-        for pair in \
-            accent="$SIGNAL_FOCUS" background="$GROUND_BASE" surface="$GROUND_BASE" \
-            foreground="$INK_PRIMARY" muted="$INK_SECONDARY" idle="$INK_SECONDARY" \
-            success="$SIGNAL_OK" warning="$SIGNAL_WARN" error="$SIGNAL_ERROR" \
-            recording="$SIGNAL_ERROR" streaming="$SIGNAL_FOCUS" transcribing="$SIGNAL_WARN" \
-            grid="$SIGNAL_FOCUS" glow="$SIGNAL_FOCUS" core="$SIGNAL_FOCUS"; do
-            printf '%s = "%s"\n' "${pair%%=*}" "${pair#*=}"
-        done
-    fi
+	printf 'name = "dotfiles"\nversion = "1.0.0"\n'
+	printf 'description = "Current dotfiles theme"\npalette = "package"\n'
+	if [ -r "$colors" ]; then
+		# shellcheck source=/dev/null
+		. "$colors"
+		printf '\n[colors]\n'
+		for pair in \
+			accent="$SIGNAL_FOCUS" background="$GROUND_BASE" surface="$GROUND_BASE" \
+			foreground="$INK_PRIMARY" muted="$INK_SECONDARY" idle="$INK_SECONDARY" \
+			success="$SIGNAL_OK" warning="$SIGNAL_WARN" error="$SIGNAL_ERROR" \
+			recording="$SIGNAL_ERROR" streaming="$SIGNAL_FOCUS" transcribing="$SIGNAL_WARN" \
+			grid="$SIGNAL_FOCUS" glow="$SIGNAL_FOCUS" core="$SIGNAL_FOCUS"; do
+			printf '%s = "%s"\n' "${pair%%=*}" "${pair#*=}"
+		done
+	fi
 } >"$style/voxtype-osd.toml"
 
 # The OSD reads its style at launch, and the theme symlink swap fires no inotify.
 # Never restart mid-dictation: that would discard the recording.
 if [ "$(voxtype status 2>/dev/null)" = idle ]; then
-    systemctl --user try-restart voxtype
+	systemctl --user try-restart voxtype
 fi

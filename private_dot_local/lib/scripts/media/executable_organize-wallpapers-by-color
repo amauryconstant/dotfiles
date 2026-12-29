@@ -7,8 +7,8 @@
 # Source UI library (before set -u to avoid unbound variable errors)
 UI_LIB="$HOME/.local/lib/scripts/core/gum-ui.sh"
 if [ ! -f "$UI_LIB" ]; then
-    echo "Error: UI library not found at $UI_LIB"
-    exit 1
+	echo "Error: UI library not found at $UI_LIB"
+	exit 1
 fi
 # shellcheck source=/dev/null
 . "$UI_LIB"
@@ -21,7 +21,7 @@ THEME_DIR="$HOME/.config/themes"
 
 # Parse command-line arguments
 show_help() {
-    cat << EOF
+	cat <<EOF
 Usage: $(basename "$0") [OPTIONS]
 
 Organize wallpapers by color similarity to themes using automated color matching.
@@ -106,30 +106,30 @@ MATCH_THRESHOLD="$DEFAULT_THRESHOLD"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
-    case $1 in
-        -s|--source)
-            SOURCE_DIR="$2"
-            shift 2
-            ;;
-        -o|--output)
-            OUTPUT_DIR="$2"
-            shift 2
-            ;;
-        -t|--threshold)
-            MATCH_THRESHOLD="$2"
-            shift 2
-            ;;
-        -h|--help)
-            show_help
-            exit 0
-            ;;
-        *)
-            ui_error "Unknown option: $1"
-            echo ""
-            show_help
-            exit 1
-            ;;
-    esac
+	case $1 in
+	-s | --source)
+		SOURCE_DIR="$2"
+		shift 2
+		;;
+	-o | --output)
+		OUTPUT_DIR="$2"
+		shift 2
+		;;
+	-t | --threshold)
+		MATCH_THRESHOLD="$2"
+		shift 2
+		;;
+	-h | --help)
+		show_help
+		exit 0
+		;;
+	*)
+		ui_error "Unknown option: $1"
+		echo ""
+		show_help
+		exit 1
+		;;
+	esac
 done
 
 # Derived configuration
@@ -137,65 +137,65 @@ UNASSIGNED_DIR="$OUTPUT_DIR/unassigned"
 
 # Theme list
 THEMES=(
-    "catppuccin-latte"
-    "catppuccin-mocha"
-    "rose-pine-dawn"
-    "rose-pine-moon"
-    "gruvbox-light"
-    "gruvbox-dark"
-    "solarized-light"
-    "solarized-dark"
+	"catppuccin-latte"
+	"catppuccin-mocha"
+	"rose-pine-dawn"
+	"rose-pine-moon"
+	"gruvbox-light"
+	"gruvbox-dark"
+	"solarized-light"
+	"solarized-dark"
 )
 
 # Git repository detection and status
 check_git_status() {
-    local dir="$1"
+	local dir="$1"
 
-    if [ ! -d "$dir/.git" ]; then
-        return 1  # Not a git repo
-    fi
+	if [ ! -d "$dir/.git" ]; then
+		return 1 # Not a git repo
+	fi
 
-    # Check for uncommitted changes
-    if ! git -C "$dir" diff-index --quiet HEAD -- 2>/dev/null; then
-        return 2  # Uncommitted changes
-    fi
+	# Check for uncommitted changes
+	if ! git -C "$dir" diff-index --quiet HEAD -- 2>/dev/null; then
+		return 2 # Uncommitted changes
+	fi
 
-    # Check for untracked files
-    if [ -n "$(git -C "$dir" ls-files --others --exclude-standard 2>/dev/null)" ]; then
-        return 3  # Untracked files
-    fi
+	# Check for untracked files
+	if [ -n "$(git -C "$dir" ls-files --others --exclude-standard 2>/dev/null)" ]; then
+		return 3 # Untracked files
+	fi
 
-    return 0  # Clean git repo
+	return 0 # Clean git repo
 }
 
 # Validate dependencies
 for cmd in magick python3; do
-    if ! command -v "$cmd" &> /dev/null; then
-        ui_error "Required command not found: $cmd"
-        exit 1
-    fi
+	if ! command -v "$cmd" &>/dev/null; then
+		ui_error "Required command not found: $cmd"
+		exit 1
+	fi
 done
 
 # Handle in-place reorganization (source == output)
 IN_PLACE_REORGANIZATION=false
 if [ "$SOURCE_DIR" = "$OUTPUT_DIR" ]; then
-    IN_PLACE_REORGANIZATION=true
-    ui_info "In-place reorganization mode"
+	IN_PLACE_REORGANIZATION=true
+	ui_info "In-place reorganization mode"
 fi
 
 # Validate source directory
 if [ ! -d "$SOURCE_DIR" ]; then
-    ui_error "Source directory not found: $SOURCE_DIR"
-    ui_info "Either create it, or use --source to specify an existing directory"
-    ui_info "For in-place reorganization: --source $OUTPUT_DIR"
-    exit 1
+	ui_error "Source directory not found: $SOURCE_DIR"
+	ui_info "Either create it, or use --source to specify an existing directory"
+	ui_info "For in-place reorganization: --source $OUTPUT_DIR"
+	exit 1
 fi
 
 # Check if wallpapers exist
 WALLPAPER_COUNT=$(find "$SOURCE_DIR" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) 2>/dev/null | wc -l)
 if [ "$WALLPAPER_COUNT" -eq 0 ]; then
-    ui_error "No wallpapers found in $SOURCE_DIR"
-    exit 1
+	ui_error "No wallpapers found in $SOURCE_DIR"
+	exit 1
 fi
 
 # Temporary directory for intermediate data
@@ -204,79 +204,79 @@ trap 'rm -rf "$TEMP_DIR"' EXIT
 
 # Handle in-place reorganization
 if [ "$IN_PLACE_REORGANIZATION" = true ]; then
-    ui_step "Preparing in-place reorganization"
+	ui_step "Preparing in-place reorganization"
 
-    # Copy wallpapers to temporary location
-    TEMP_WALLPAPERS="$TEMP_DIR/wallpapers"
-    mkdir -p "$TEMP_WALLPAPERS"
+	# Copy wallpapers to temporary location
+	TEMP_WALLPAPERS="$TEMP_DIR/wallpapers"
+	mkdir -p "$TEMP_WALLPAPERS"
 
-    ui_info "Copying wallpapers to temporary location..."
-    find "$OUTPUT_DIR" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) \
-        -exec cp {} "$TEMP_WALLPAPERS/" \; 2>/dev/null
+	ui_info "Copying wallpapers to temporary location..."
+	find "$OUTPUT_DIR" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) \
+		-exec cp {} "$TEMP_WALLPAPERS/" \; 2>/dev/null
 
-    # Update SOURCE_DIR to point to temp location
-    SOURCE_DIR="$TEMP_WALLPAPERS"
+	# Update SOURCE_DIR to point to temp location
+	SOURCE_DIR="$TEMP_WALLPAPERS"
 
-    # Recount wallpapers from temp location
-    WALLPAPER_COUNT=$(find "$SOURCE_DIR" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) 2>/dev/null | wc -l)
+	# Recount wallpapers from temp location
+	WALLPAPER_COUNT=$(find "$SOURCE_DIR" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) 2>/dev/null | wc -l)
 
-    ui_success "Copied $WALLPAPER_COUNT wallpapers to temporary location"
+	ui_success "Copied $WALLPAPER_COUNT wallpapers to temporary location"
 fi
 
 # Cleanup existing output directory
 if [ -d "$OUTPUT_DIR" ]; then
-    ui_warning "Output directory exists: $OUTPUT_DIR"
+	ui_warning "Output directory exists: $OUTPUT_DIR"
 
-    # Check if it's a git repository
-    if [ -d "$OUTPUT_DIR/.git" ]; then
-        ui_info "Detected git repository in output directory"
+	# Check if it's a git repository
+	if [ -d "$OUTPUT_DIR/.git" ]; then
+		ui_info "Detected git repository in output directory"
 
-        # Check git status
-        check_git_status "$OUTPUT_DIR"
-        git_status=$?
+		# Check git status
+		check_git_status "$OUTPUT_DIR"
+		git_status=$?
 
-        case $git_status in
-            0)
-                ui_success "Repository is clean"
-                ;;
-            2)
-                ui_warning "Repository has uncommitted changes"
-                ui_info "Changes will be preserved"
-                ;;
-            3)
-                ui_warning "Repository has untracked files"
-                ui_info "Untracked files will be preserved"
-                ;;
-        esac
+		case $git_status in
+		0)
+			ui_success "Repository is clean"
+			;;
+		2)
+			ui_warning "Repository has uncommitted changes"
+			ui_info "Changes will be preserved"
+			;;
+		3)
+			ui_warning "Repository has untracked files"
+			ui_info "Untracked files will be preserved"
+			;;
+		esac
 
-        if ui_confirm "Reorganize wallpapers while preserving git repository?"; then
-            ui_step "Preserving .git directory"
+		if ui_confirm "Reorganize wallpapers while preserving git repository?"; then
+			ui_step "Preserving .git directory"
 
-            # Remove only wallpaper files, keep .git and READMEs
-            find "$OUTPUT_DIR" -maxdepth 2 -type f \
-                \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) \
-                -delete 2>/dev/null || true
+			# Remove only wallpaper files, keep .git and READMEs
+			find "$OUTPUT_DIR" -maxdepth 2 -type f \
+				\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) \
+				-delete 2>/dev/null || true
 
-            # Remove empty theme directories (but not .git)
-            for theme in "${THEMES[@]}"; do
-                [ -d "$OUTPUT_DIR/$theme" ] && rmdir "$OUTPUT_DIR/$theme" 2>/dev/null || true
-            done
-            [ -d "$UNASSIGNED_DIR" ] && rmdir "$UNASSIGNED_DIR" 2>/dev/null || true
+			# Remove empty theme directories (but not .git)
+			for theme in "${THEMES[@]}"; do
+				[ -d "$OUTPUT_DIR/$theme" ] && rmdir "$OUTPUT_DIR/$theme" 2>/dev/null || true
+			done
+			[ -d "$UNASSIGNED_DIR" ] && rmdir "$UNASSIGNED_DIR" 2>/dev/null || true
 
-            ui_success "Cleaned wallpaper files (git repository preserved)"
-        else
-            ui_info "Exiting. No changes made."
-            exit 0
-        fi
-    else
-        # Original behavior for non-git directories
-        if ui_confirm "Remove and start fresh?"; then
-            rm -rf "$OUTPUT_DIR"
-        else
-            ui_info "Exiting. Remove $OUTPUT_DIR manually if needed."
-            exit 0
-        fi
-    fi
+			ui_success "Cleaned wallpaper files (git repository preserved)"
+		else
+			ui_info "Exiting. No changes made."
+			exit 0
+		fi
+	else
+		# Original behavior for non-git directories
+		if ui_confirm "Remove and start fresh?"; then
+			rm -rf "$OUTPUT_DIR"
+		else
+			ui_info "Exiting. Remove $OUTPUT_DIR manually if needed."
+			exit 0
+		fi
+	fi
 fi
 
 ui_title "Wallpaper Color Analyzer"
@@ -289,14 +289,14 @@ ui_spacer
 ui_step "Creating directory structure"
 mkdir -p "$OUTPUT_DIR" "$UNASSIGNED_DIR"
 for theme in "${THEMES[@]}"; do
-    mkdir -p "$OUTPUT_DIR/$theme"
+	mkdir -p "$OUTPUT_DIR/$theme"
 done
 ui_success "Directory structure created"
 
 # Git preservation notification
 if [ -d "$OUTPUT_DIR/.git" ]; then
-    ui_info "Git repository detected and preserved"
-    ui_text "Remote: $(git -C "$OUTPUT_DIR" remote get-url origin 2>/dev/null || echo 'none')" "$INK_MUTED"
+	ui_info "Git repository detected and preserved"
+	ui_text "Remote: $(git -C "$OUTPUT_DIR" remote get-url origin 2>/dev/null || echo 'none')" "$INK_MUTED"
 fi
 
 ui_spacer
@@ -307,43 +307,43 @@ ui_spacer
 ui_step "Extracting theme color palettes"
 
 THEME_COLORS_TSV="$TEMP_DIR/theme_colors.tsv"
-: > "$THEME_COLORS_TSV"
+: >"$THEME_COLORS_TSV"
 
 for theme in "${THEMES[@]}"; do
-    colors_file="$THEME_DIR/$theme/colors.sh"
-    if [ ! -f "$colors_file" ]; then
-        ui_warning "Theme colors not found: $colors_file"
-        continue
-    fi
+	colors_file="$THEME_DIR/$theme/colors.sh"
+	if [ ! -f "$colors_file" ]; then
+		ui_warning "Theme colors not found: $colors_file"
+		continue
+	fi
 
-    # Extract the three grounds (strip # prefix)
-    bg_primary=$(grep -oP '(?<=GROUND_BASE=")[^"]+' "$colors_file" | tr -d '#')
-    bg_secondary=$(grep -oP '(?<=GROUND_RAISED=")[^"]+' "$colors_file" | tr -d '#')
-    bg_overlay=$(grep -oP '(?<=GROUND_FLOAT=")[^"]+' "$colors_file" | tr -d '#')
+	# Extract the three grounds (strip # prefix)
+	bg_primary=$(grep -oP '(?<=GROUND_BASE=")[^"]+' "$colors_file" | tr -d '#')
+	bg_secondary=$(grep -oP '(?<=GROUND_RAISED=")[^"]+' "$colors_file" | tr -d '#')
+	bg_overlay=$(grep -oP '(?<=GROUND_FLOAT=")[^"]+' "$colors_file" | tr -d '#')
 
-    # Extract the ten accents: five signals plus five identity slots. The old
-    # eight included ACCENT_SECONDARY, which the role rename dropped as too
-    # near SIGNAL_FOCUS to be an identity slot -- the identity tier replaces it
-    # and then some, which suits matching a wallpaper to a palette.
-    accent_focus=$(grep -oP '(?<=SIGNAL_FOCUS=")[^"]+' "$colors_file" | tr -d '#')
-    accent_info=$(grep -oP '(?<=SIGNAL_INFO=")[^"]+' "$colors_file" | tr -d '#')
-    accent_ok=$(grep -oP '(?<=SIGNAL_OK=")[^"]+' "$colors_file" | tr -d '#')
-    accent_warn=$(grep -oP '(?<=SIGNAL_WARN=")[^"]+' "$colors_file" | tr -d '#')
-    accent_error=$(grep -oP '(?<=SIGNAL_ERROR=")[^"]+' "$colors_file" | tr -d '#')
-    identity_1=$(grep -oP '(?<=IDENTITY_1=")[^"]+' "$colors_file" | tr -d '#')
-    identity_2=$(grep -oP '(?<=IDENTITY_2=")[^"]+' "$colors_file" | tr -d '#')
-    identity_3=$(grep -oP '(?<=IDENTITY_3=")[^"]+' "$colors_file" | tr -d '#')
-    identity_4=$(grep -oP '(?<=IDENTITY_4=")[^"]+' "$colors_file" | tr -d '#')
-    identity_5=$(grep -oP '(?<=IDENTITY_5=")[^"]+' "$colors_file" | tr -d '#')
+	# Extract the ten accents: five signals plus five identity slots. The old
+	# eight included ACCENT_SECONDARY, which the role rename dropped as too
+	# near SIGNAL_FOCUS to be an identity slot -- the identity tier replaces it
+	# and then some, which suits matching a wallpaper to a palette.
+	accent_focus=$(grep -oP '(?<=SIGNAL_FOCUS=")[^"]+' "$colors_file" | tr -d '#')
+	accent_info=$(grep -oP '(?<=SIGNAL_INFO=")[^"]+' "$colors_file" | tr -d '#')
+	accent_ok=$(grep -oP '(?<=SIGNAL_OK=")[^"]+' "$colors_file" | tr -d '#')
+	accent_warn=$(grep -oP '(?<=SIGNAL_WARN=")[^"]+' "$colors_file" | tr -d '#')
+	accent_error=$(grep -oP '(?<=SIGNAL_ERROR=")[^"]+' "$colors_file" | tr -d '#')
+	identity_1=$(grep -oP '(?<=IDENTITY_1=")[^"]+' "$colors_file" | tr -d '#')
+	identity_2=$(grep -oP '(?<=IDENTITY_2=")[^"]+' "$colors_file" | tr -d '#')
+	identity_3=$(grep -oP '(?<=IDENTITY_3=")[^"]+' "$colors_file" | tr -d '#')
+	identity_4=$(grep -oP '(?<=IDENTITY_4=")[^"]+' "$colors_file" | tr -d '#')
+	identity_5=$(grep -oP '(?<=IDENTITY_5=")[^"]+' "$colors_file" | tr -d '#')
 
-    # Format: theme<TAB>bg_colors(space-sep)<TAB>accent_colors(space-sep)
-    printf '%s\t%s\t%s\n' \
-        "$theme" \
-        "$bg_primary $bg_secondary $bg_overlay" \
-        "$accent_focus $accent_info $accent_ok $accent_warn $accent_error $identity_1 $identity_2 $identity_3 $identity_4 $identity_5" \
-        >> "$THEME_COLORS_TSV"
+	# Format: theme<TAB>bg_colors(space-sep)<TAB>accent_colors(space-sep)
+	printf '%s\t%s\t%s\n' \
+		"$theme" \
+		"$bg_primary $bg_secondary $bg_overlay" \
+		"$accent_focus $accent_info $accent_ok $accent_warn $accent_error $identity_1 $identity_2 $identity_3 $identity_4 $identity_5" \
+		>>"$THEME_COLORS_TSV"
 
-    ui_text "$theme: 3 grounds + 10 accent colors" "$INK_MUTED"
+	ui_text "$theme: 3 grounds + 10 accent colors" "$INK_MUTED"
 done
 ui_spacer
 
@@ -355,7 +355,7 @@ ui_info "Extracting dominant colors via ImageMagick..."
 ui_spacer
 
 WALLPAPER_COLORS_TSV="$TEMP_DIR/wallpaper_colors.tsv"
-: > "$WALLPAPER_COLORS_TSV"
+: >"$WALLPAPER_COLORS_TSV"
 
 # Statistics
 PROCESSED=0
@@ -365,48 +365,48 @@ SKIPPED=0
 mapfile -t WALLPAPERS < <(find "$SOURCE_DIR" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) 2>/dev/null | sort)
 
 for wallpaper in "${WALLPAPERS[@]}"; do
-    filename=$(basename "$wallpaper")
-    PROCESSED=$((PROCESSED + 1))
+	filename=$(basename "$wallpaper")
+	PROCESSED=$((PROCESSED + 1))
 
-    ui_step "[$PROCESSED/$WALLPAPER_COUNT] $filename"
+	ui_step "[$PROCESSED/$WALLPAPER_COUNT] $filename"
 
-    # Extract histogram: pixel_count + hex color
-    # Resize to 200x200 for speed, quantize to 10 colors
-    histogram=$(magick "$wallpaper" -resize 200x200 -colors 10 -depth 8 -format '%c' histogram:info:- 2>/dev/null)
+	# Extract histogram: pixel_count + hex color
+	# Resize to 200x200 for speed, quantize to 10 colors
+	histogram=$(magick "$wallpaper" -resize 200x200 -colors 10 -depth 8 -format '%c' histogram:info:- 2>/dev/null)
 
-    if [ -z "$histogram" ]; then
-        ui_warning "  Failed to analyze, skipping"
-        SKIPPED=$((SKIPPED + 1))
-        continue
-    fi
+	if [ -z "$histogram" ]; then
+		ui_warning "  Failed to analyze, skipping"
+		SKIPPED=$((SKIPPED + 1))
+		continue
+	fi
 
-    # Parse histogram lines: extract pixel_count and hex color
-    # Format per line: "  12345: (R,G,B,...) #RRGGBB ..."
-    # Output: "count:hex count:hex ..." sorted by count descending
-    color_data=$(echo "$histogram" | \
-        grep -oP '^\s*(\d+):.*#([0-9A-Fa-f]{6})' | \
-        sed -E 's/^\s*([0-9]+):.*#([0-9A-Fa-f]{6}).*/\1:\2/' | \
-        sort -t: -k1 -rn)
+	# Parse histogram lines: extract pixel_count and hex color
+	# Format per line: "  12345: (R,G,B,...) #RRGGBB ..."
+	# Output: "count:hex count:hex ..." sorted by count descending
+	color_data=$(echo "$histogram" |
+		grep -oP '^\s*(\d+):.*#([0-9A-Fa-f]{6})' |
+		sed -E 's/^\s*([0-9]+):.*#([0-9A-Fa-f]{6}).*/\1:\2/' |
+		sort -t: -k1 -rn)
 
-    if [ -z "$color_data" ]; then
-        ui_warning "  No colors extracted, skipping"
-        SKIPPED=$((SKIPPED + 1))
-        continue
-    fi
+	if [ -z "$color_data" ]; then
+		ui_warning "  No colors extracted, skipping"
+		SKIPPED=$((SKIPPED + 1))
+		continue
+	fi
 
-    # Format: filepath<TAB>count1:hex1 count2:hex2 ...
-    color_entries=$(echo "$color_data" | tr '\n' ' ' | sed 's/ $//')
-    printf '%s\t%s\n' "$wallpaper" "$color_entries" >> "$WALLPAPER_COLORS_TSV"
+	# Format: filepath<TAB>count1:hex1 count2:hex2 ...
+	color_entries=$(echo "$color_data" | tr '\n' ' ' | sed 's/ $//')
+	printf '%s\t%s\n' "$wallpaper" "$color_entries" >>"$WALLPAPER_COLORS_TSV"
 
-    # Show dominant color count
-    num_colors=$(echo "$color_data" | wc -l)
-    dominant_hex=$(echo "$color_data" | head -1 | cut -d: -f2)
-    ui_text "  $num_colors colors, dominant: #$dominant_hex" "$INK_MUTED"
+	# Show dominant color count
+	num_colors=$(echo "$color_data" | wc -l)
+	dominant_hex=$(echo "$color_data" | head -1 | cut -d: -f2)
+	ui_text "  $num_colors colors, dominant: #$dominant_hex" "$INK_MUTED"
 done
 ui_spacer
 
 if [ "$SKIPPED" -gt 0 ]; then
-    ui_warning "Skipped $SKIPPED wallpapers (extraction failed)"
+	ui_warning "Skipped $SKIPPED wallpapers (extraction failed)"
 fi
 
 # ============================================================
@@ -653,13 +653,13 @@ PYTHON_EOF
 
 # Write Python script to temp and run batch scoring
 PYTHON_FILE="$TEMP_DIR/scorer.py"
-echo "$PYTHON_SCORER" > "$PYTHON_FILE"
+echo "$PYTHON_SCORER" >"$PYTHON_FILE"
 
 python3 "$PYTHON_FILE" "$WALLPAPER_COLORS_TSV" "$THEME_COLORS_TSV" "$SCORES_TSV"
 
 if [ ! -f "$SCORES_TSV" ] || [ ! -s "$SCORES_TSV" ]; then
-    ui_error "Scoring failed - no results produced"
-    exit 1
+	ui_error "Scoring failed - no results produced"
+	exit 1
 fi
 
 ui_success "Scoring complete"
@@ -674,36 +674,36 @@ ui_spacer
 
 declare -A THEME_COUNTS
 for theme in "${THEMES[@]}"; do
-    THEME_COUNTS[$theme]=0
+	THEME_COUNTS[$theme]=0
 done
 UNASSIGNED_COUNT=0
 ASSIGNED_COUNT=0
 
 while IFS=$'\t' read -r wp_path best_theme score _s1 _s2 _s3 _s4; do
-    filename=$(basename "$wp_path")
+	filename=$(basename "$wp_path")
 
-    # Score is 0-100, threshold check
-    if awk -v s="$score" -v t="$MATCH_THRESHOLD" 'BEGIN { exit !(s >= t) }'; then
-        cp "$wp_path" "$OUTPUT_DIR/$best_theme/"
-        THEME_COUNTS[$best_theme]=$((THEME_COUNTS[$best_theme] + 1))
-        ASSIGNED_COUNT=$((ASSIGNED_COUNT + 1))
-        ui_text "  $filename -> $best_theme (${score})" "$INK_MUTED"
-    else
-        cp "$wp_path" "$UNASSIGNED_DIR/"
-        UNASSIGNED_COUNT=$((UNASSIGNED_COUNT + 1))
-        ui_text "  $filename -> unassigned (${score} < $MATCH_THRESHOLD)" "$INK_MUTED"
-    fi
-done < "$SCORES_TSV"
+	# Score is 0-100, threshold check
+	if awk -v s="$score" -v t="$MATCH_THRESHOLD" 'BEGIN { exit !(s >= t) }'; then
+		cp "$wp_path" "$OUTPUT_DIR/$best_theme/"
+		THEME_COUNTS[$best_theme]=$((THEME_COUNTS[$best_theme] + 1))
+		ASSIGNED_COUNT=$((ASSIGNED_COUNT + 1))
+		ui_text "  $filename -> $best_theme (${score})" "$INK_MUTED"
+	else
+		cp "$wp_path" "$UNASSIGNED_DIR/"
+		UNASSIGNED_COUNT=$((UNASSIGNED_COUNT + 1))
+		ui_text "  $filename -> unassigned (${score} < $MATCH_THRESHOLD)" "$INK_MUTED"
+	fi
+done <"$SCORES_TSV"
 
 ui_spacer
 ui_success "Assigned $ASSIGNED_COUNT wallpapers to themes"
 if [ "$UNASSIGNED_COUNT" -gt 0 ]; then
-    ui_warning "$UNASSIGNED_COUNT wallpapers below threshold"
+	ui_warning "$UNASSIGNED_COUNT wallpapers below threshold"
 fi
 
 # Create READMEs
 for theme in "${THEMES[@]}"; do
-    cat > "$OUTPUT_DIR/$theme/README.md" <<EOF
+	cat >"$OUTPUT_DIR/$theme/README.md" <<EOF
 # $theme Wallpapers
 
 Color-matched wallpapers for the $theme theme.
@@ -717,7 +717,7 @@ accent harmony, and saturation profile matching against the theme's color palett
 EOF
 done
 
-cat > "$UNASSIGNED_DIR/README.md" <<EOF
+cat >"$UNASSIGNED_DIR/README.md" <<EOF
 # Unassigned Wallpapers
 
 Wallpapers that did not match any theme above the threshold.
@@ -734,7 +734,7 @@ To adjust threshold: Re-run script with --threshold option
 EOF
 
 # Main README
-cat > "$OUTPUT_DIR/README.md" <<EOF
+cat >"$OUTPUT_DIR/README.md" <<EOF
 # Wallpaper Collection
 
 Personal wallpaper collection organized by theme using automated color matching.
@@ -760,8 +760,8 @@ Scoring uses CIE-LAB perceptual color space with Delta E distance.
 ### Theme Distribution
 
 $(for theme in "${THEMES[@]}"; do
-    count=${THEME_COUNTS[$theme]}
-    echo "- **$theme**: $count wallpapers"
+	count=${THEME_COUNTS[$theme]}
+	echo "- **$theme**: $count wallpapers"
 done)
 
 ### Unassigned
@@ -811,72 +811,72 @@ EOF
 
 # Git integration (if repository exists)
 if [ -d "$OUTPUT_DIR/.git" ]; then
-    ui_separator
-    ui_title "Git Integration"
-    ui_spacer
+	ui_separator
+	ui_title "Git Integration"
+	ui_spacer
 
-    # Show git status before staging
-    ui_step "Checking repository status"
-    git -C "$OUTPUT_DIR" status --short
-    ui_spacer
+	# Show git status before staging
+	ui_step "Checking repository status"
+	git -C "$OUTPUT_DIR" status --short
+	ui_spacer
 
-    if ui_confirm "Stage reorganized wallpapers?"; then
-        ui_step "Staging changes"
-        git -C "$OUTPUT_DIR" add .
-        ui_success "Changes staged"
-        ui_spacer
+	if ui_confirm "Stage reorganized wallpapers?"; then
+		ui_step "Staging changes"
+		git -C "$OUTPUT_DIR" add .
+		ui_success "Changes staged"
+		ui_spacer
 
-        # Generate commit message
-        commit_msg="Reorganize wallpapers by color matching
+		# Generate commit message
+		commit_msg="Reorganize wallpapers by color matching
 
 Statistics:
 - Total wallpapers: $WALLPAPER_COUNT
 - Match threshold: $MATCH_THRESHOLD
 - Theme distribution:
 $(for theme in "${THEMES[@]}"; do
-    count=${THEME_COUNTS[$theme]}
-    [ "$count" -gt 0 ] && echo "  - $theme: $count"
-done)
+			count=${THEME_COUNTS[$theme]}
+			[ "$count" -gt 0 ] && echo "  - $theme: $count"
+		done)
 - Unassigned: $UNASSIGNED_COUNT
 
 Generated by organize-wallpapers-by-color"
 
-        if ui_confirm "Create commit with auto-generated message?"; then
-            git -C "$OUTPUT_DIR" commit -m "$commit_msg"
-            ui_success "Commit created"
-            ui_spacer
+		if ui_confirm "Create commit with auto-generated message?"; then
+			git -C "$OUTPUT_DIR" commit -m "$commit_msg"
+			ui_success "Commit created"
+			ui_spacer
 
-            # Show commit details
-            git -C "$OUTPUT_DIR" show --stat --oneline HEAD
-            ui_spacer
+			# Show commit details
+			git -C "$OUTPUT_DIR" show --stat --oneline HEAD
+			ui_spacer
 
-            if ui_confirm "Push to remote?"; then
-                ui_step "Pushing to remote..."
+			if ui_confirm "Push to remote?"; then
+				ui_step "Pushing to remote..."
 
-                # Use timeout to prevent hanging on authentication
-                if timeout 30 git -C "$OUTPUT_DIR" push 2>&1; then
-                    ui_success "Changes pushed to remote"
-                else
-                    exit_code=$?
-                    if [ $exit_code -eq 124 ]; then
-                        ui_warning "Push timed out (likely waiting for authentication)"
-                        ui_info "This usually means SSH key needs passphrase or credentials are required"
-                    else
-                        ui_warning "Push failed (exit code: $exit_code)"
-                    fi
-                    ui_info "Push manually with: cd $OUTPUT_DIR && git push"
-                fi
-            else
-                ui_info "Commit created but not pushed"
-                ui_info "Push manually with: cd $OUTPUT_DIR && git push"
-            fi
-        else
-            ui_info "Changes staged but not committed"
-            ui_info "Commit manually with: cd $OUTPUT_DIR && git commit"
-        fi
-    else
-        ui_info "No changes staged"
-    fi
+				# Use timeout to prevent hanging on authentication
+				if timeout 30 git -C "$OUTPUT_DIR" push 2>&1; then
+					ui_success "Changes pushed to remote"
+				else
+					exit_code=$?
+					if [ $exit_code -eq 124 ]; then
+						ui_warning "Push timed out (likely waiting for authentication)"
+						ui_info "This usually means SSH key needs passphrase or credentials are required"
+					else
+						ui_warning "Push failed (exit code: $exit_code)"
+					fi
+					ui_info "Push manually with: cd $OUTPUT_DIR && git push"
+				fi
+			else
+				ui_info "Commit created but not pushed"
+				ui_info "Push manually with: cd $OUTPUT_DIR && git push"
+			fi
+		else
+			ui_info "Changes staged but not committed"
+			ui_info "Commit manually with: cd $OUTPUT_DIR && git commit"
+		fi
+	else
+		ui_info "No changes staged"
+	fi
 fi
 
 # Summary
@@ -889,19 +889,19 @@ ui_spacer
 
 ui_info "Theme Distribution:"
 for theme in "${THEMES[@]}"; do
-    count=${THEME_COUNTS[$theme]}
-    if [ "$count" -gt 0 ]; then
-        ui_success "  $theme: $count wallpapers"
-    else
-        ui_text "  $theme: 0 wallpapers" "$INK_MUTED"
-    fi
+	count=${THEME_COUNTS[$theme]}
+	if [ "$count" -gt 0 ]; then
+		ui_success "  $theme: $count wallpapers"
+	else
+		ui_text "  $theme: 0 wallpapers" "$INK_MUTED"
+	fi
 done
 ui_spacer
 
 if [ "$UNASSIGNED_COUNT" -gt 0 ]; then
-    ui_warning "Unassigned: $UNASSIGNED_COUNT wallpapers"
-    ui_info "Review in: $UNASSIGNED_DIR"
-    ui_text "Re-run with lower --threshold if needed" "$INK_MUTED"
+	ui_warning "Unassigned: $UNASSIGNED_COUNT wallpapers"
+	ui_info "Review in: $UNASSIGNED_DIR"
+	ui_text "Re-run with lower --threshold if needed" "$INK_MUTED"
 fi
 ui_spacer
 

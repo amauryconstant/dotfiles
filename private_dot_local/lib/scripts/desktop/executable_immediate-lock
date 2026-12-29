@@ -47,7 +47,7 @@ flock -n 9 || exit 0
 # the shell later resumes it still runs the queued call.
 ANSWER=$(timeout 1 quickshell -c dotfiles ipc call lock lock 2>/dev/null)
 if [ "$ANSWER" = ok ]; then
-    exit 0
+	exit 0
 fi
 
 # "No running instances for ..." arrives on STDOUT, with a dead-instance list.

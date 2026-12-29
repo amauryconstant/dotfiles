@@ -10,29 +10,37 @@ width=""
 height=""
 
 while [ $# -gt 0 ]; do
-    case "$1" in
-        -i)       input="$2";  shift 2 ;;
-        -o)       output="$2"; shift 2 ;;
-        --width)  width="$2";  shift 2 ;;
-        --height) height="$2"; shift 2 ;;
-        -b|-t|-s) shift 2 ;;
-        *)        shift ;;
-    esac
+	case "$1" in
+	-i)
+		input="$2"; shift 2
+		;;
+	-o)
+		output="$2"; shift 2
+		;;
+	--width)
+		width="$2"; shift 2
+		;;
+	--height)
+		height="$2"; shift 2
+		;;
+	-b | -t | -s) shift 2 ;;
+	*) shift ;;
+	esac
 done
 
 if [ -z "$input" ] || [ -z "$output" ]; then
-    echo "mmdc: -i and -o are required" >&2
-    exit 1
+	echo "mmdc: -i and -o are required" >&2
+	exit 1
 fi
 
 case "$output" in
-    *.png) format="png" ;;
-    *.svg) format="svg" ;;
-    *)     format="png" ;;
+*.png) format="png" ;;
+*.svg) format="svg" ;;
+*) format="png" ;;
 esac
 
 args=(-i "$input" -o "$output" -e "$format")
-[ -n "$width" ]  && args+=(--width "$width")
+[ -n "$width" ] && args+=(--width "$width")
 [ -n "$height" ] && args+=(--height "$height")
 
 exec mmdr "${args[@]}"

@@ -27,9 +27,9 @@ CONFIG=dotfiles
 status=$(quickshell -c "$CONFIG" ipc call lock status 2>/dev/null)
 
 if printf '%s' "$status" | jaq -e '.secure or .requested' >/dev/null 2>&1; then
-    echo "quickshell-restart: session is locked, refusing" >&2
-    notify-send "󰕮 Quickshell" "Session is locked — not restarting" -t 3000
-    exit 1
+	echo "quickshell-restart: session is locked, refusing" >&2
+	notify-send "󰕮 Quickshell" "Session is locked — not restarting" -t 3000
+	exit 1
 fi
 
 # reset-failed first, for the same reason quickshell-toggle does it: a shell

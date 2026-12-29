@@ -17,32 +17,32 @@ PIDFILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/idle-inhibit.pid"
 MODE_ENV="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypridle-mode.env"
 
 inhibitor_pid() {
-    [ -f "$PIDFILE" ] || return 1
-    read -r pid < "$PIDFILE" 2>/dev/null || return 1
-    [ -n "$pid" ] || return 1
-    # Guard against PID reuse: a stale pidfile must not kill an unrelated process
-    [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = "systemd-inhibit" ] || return 1
-    echo "$pid"
+	[ -f "$PIDFILE" ] || return 1
+	read -r pid <"$PIDFILE" 2>/dev/null || return 1
+	[ -n "$pid" ] || return 1
+	# Guard against PID reuse: a stale pidfile must not kill an unrelated process
+	[ "$(cat "/proc/$pid/comm" 2>/dev/null)" = "systemd-inhibit" ] || return 1
+	echo "$pid"
 }
 
 if pid=$(inhibitor_pid); then
-    kill "$pid" 2>/dev/null
-    rm -f "$PIDFILE"
-    # No-lock mode is an independent switch — releasing the inhibitor does not
-    # re-arm locking if it is still active. Don't claim otherwise.
-    if [ -f "$MODE_ENV" ]; then
-        notify-send "🔅 Idle Lock" "Idle timers resumed — no-lock mode still active" -t 2000
-    else
-        notify-send "▶️ Idle Lock" "Auto-lock enabled" -t 2000
-    fi
+	kill "$pid" 2>/dev/null
+	rm -f "$PIDFILE"
+	# No-lock mode is an independent switch — releasing the inhibitor does not
+	# re-arm locking if it is still active. Don't claim otherwise.
+	if [ -f "$MODE_ENV" ]; then
+		notify-send "🔅 Idle Lock" "Idle timers resumed — no-lock mode still active" -t 2000
+	else
+		notify-send "▶️ Idle Lock" "Auto-lock enabled" -t 2000
+	fi
 else
-    rm -f "$PIDFILE"
-    systemd-inhibit --what=idle \
-        --who="presentation" \
-        --why="Presentation mode (Super+I)" \
-        sleep infinity &
-    echo $! > "$PIDFILE"
-    notify-send "⏸️ Idle Lock" "Auto-lock disabled (presentation mode)" -t 2000
+	rm -f "$PIDFILE"
+	systemd-inhibit --what=idle \
+		--who="presentation" \
+		--why="Presentation mode (Super+I)" \
+		sleep infinity &
+	echo $! >"$PIDFILE"
+	notify-send "⏸️ Idle Lock" "Auto-lock disabled (presentation mode)" -t 2000
 fi
 
 # Refresh the idle indicator. Best-effort: the shell may legitimately not be

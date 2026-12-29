@@ -8,11 +8,11 @@
 # Parse arguments
 WITH_AUDIO=false
 for arg in "$@"; do
-    case "$arg" in
-        --with-audio)
-            WITH_AUDIO=true
-            ;;
-    esac
+	case "$arg" in
+	--with-audio)
+		WITH_AUDIO=true
+		;;
+	esac
 done
 
 # PID file to track recording state
@@ -21,38 +21,38 @@ PATH_FILE="${PID_FILE}.path"
 
 # Check if already recording
 if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-    # Stop recording
-    recording_pid=$(cat "$PID_FILE")
-    kill "$recording_pid"
-    rm -f "$PID_FILE"
+	# Stop recording
+	recording_pid=$(cat "$PID_FILE")
+	kill "$recording_pid"
+	rm -f "$PID_FILE"
 
-    # Tell the bar the recording is over. This replaced `pkill -RTMIN+8
-    # waybar`, which had had no listener in either bar since the shell changed
-    # — no waybar module ever read that signal.
-    quickshell -c dotfiles ipc call indicators refresh >/dev/null 2>&1 || true
+	# Tell the bar the recording is over. This replaced `pkill -RTMIN+8
+	# waybar`, which had had no listener in either bar since the shell changed
+	# — no waybar module ever read that signal.
+	quickshell -c dotfiles ipc call indicators refresh >/dev/null 2>&1 || true
 
-    saved_file=""
-    [ -f "$PATH_FILE" ] && read -r saved_file < "$PATH_FILE"
-    rm -f "$PATH_FILE"
+	saved_file=""
+	[ -f "$PATH_FILE" ] && read -r saved_file <"$PATH_FILE"
+	rm -f "$PATH_FILE"
 
-    thumb_file=""
-    if [ -n "$saved_file" ] && command -v ffmpeg >/dev/null 2>&1; then
-        thumb_file="${saved_file%.mp4}.png"
-        ffmpeg -y -ss 0 -i "$saved_file" -vframes 1 "$thumb_file" >/dev/null 2>&1 || thumb_file=""
-    fi
+	thumb_file=""
+	if [ -n "$saved_file" ] && command -v ffmpeg >/dev/null 2>&1; then
+		thumb_file="${saved_file%.mp4}.png"
+		ffmpeg -y -ss 0 -i "$saved_file" -vframes 1 "$thumb_file" >/dev/null 2>&1 || thumb_file=""
+	fi
 
-    if [ -n "$thumb_file" ] && [ -f "$thumb_file" ]; then
-        # Backgrounded: --wait (implied by -A) would block this script until the
-        # notification is dismissed or clicked. Fixed argv only — never a
-        # shell-interpolated command built from notification content.
-        (
-            action=$(notify-send -i "$thumb_file" -A "open=Open" "🎬 Screen Recording" "Recording stopped and saved" -t 3000)
-            [ "$action" = "open" ] && xdg-open "$saved_file" >/dev/null 2>&1
-        ) &
-    else
-        notify-send "🎬 Screen Recording" "Recording stopped and saved" -t 3000
-    fi
-    exit 0
+	if [ -n "$thumb_file" ] && [ -f "$thumb_file" ]; then
+		# Backgrounded: --wait (implied by -A) would block this script until the
+		# notification is dismissed or clicked. Fixed argv only — never a
+		# shell-interpolated command built from notification content.
+		(
+			action=$(notify-send -i "$thumb_file" -A "open=Open" "🎬 Screen Recording" "Recording stopped and saved" -t 3000)
+			[ "$action" = "open" ] && xdg-open "$saved_file" >/dev/null 2>&1
+		) &
+	else
+		notify-send "🎬 Screen Recording" "Recording stopped and saved" -t 3000
+	fi
+	exit 0
 fi
 
 # Get monitor information
@@ -60,19 +60,19 @@ monitors=$(hyprctl monitors -j)
 
 # If more than one monitor, let user select with slurp
 if [ "$(echo "$monitors" | jaq 'length')" -gt 1 ]; then
-    # Let user select region or full output
-    selection=$(slurp -f "%o %x,%y %wx%h" 2>/dev/null)
+	# Let user select region or full output
+	selection=$(slurp -f "%o %x,%y %wx%h" 2>/dev/null)
 
-    if [ -z "$selection" ]; then
-        notify-send "🎬 Screen Recording" "Recording cancelled" -t 2000
-        exit 1
-    fi
+	if [ -z "$selection" ]; then
+		notify-send "🎬 Screen Recording" "Recording cancelled" -t 2000
+		exit 1
+	fi
 
-    # Parse slurp output: output x,y widthxheight
-    output=$(echo "$selection" | cut -d' ' -f1)
+	# Parse slurp output: output x,y widthxheight
+	output=$(echo "$selection" | cut -d' ' -f1)
 else
-    # Single monitor - record full output
-    output=$(echo "$monitors" | jaq -r '.[0].name')
+	# Single monitor - record full output
+	output=$(echo "$monitors" | jaq -r '.[0].name')
 fi
 
 # Determine output filename with timestamp
@@ -85,13 +85,13 @@ cmd="gpu-screen-recorder -w $output"
 
 # Add audio if requested
 if [ "$WITH_AUDIO" = true ]; then
-    # Get default audio sink (output)
-    default_sink=$(pactl get-default-sink)
-    # Get default audio source (input/microphone)
-    default_source=$(pactl get-default-source)
+	# Get default audio sink (output)
+	default_sink=$(pactl get-default-sink)
+	# Get default audio source (input/microphone)
+	default_source=$(pactl get-default-source)
 
-    # Add both system audio and microphone
-    cmd="$cmd -a $default_sink -a $default_source"
+	# Add both system audio and microphone
+	cmd="$cmd -a $default_sink -a $default_source"
 fi
 
 # Add output file
@@ -102,8 +102,8 @@ eval "$cmd" &
 recording_pid=$!
 
 # Save PID and output path (stop branch needs the path for the thumbnail)
-echo "$recording_pid" > "$PID_FILE"
-echo "$output_file" > "$PATH_FILE"
+echo "$recording_pid" >"$PID_FILE"
+echo "$output_file" >"$PATH_FILE"
 
 # Tell the bar to show the recording indicator (see the stop path above for
 # why this is not `pkill -RTMIN+8 waybar` any more).
@@ -111,7 +111,7 @@ quickshell -c dotfiles ipc call indicators refresh >/dev/null 2>&1 || true
 
 # Notify user
 if [ "$WITH_AUDIO" = true ]; then
-    notify-send "🎬 Screen Recording" "Recording started with audio\nClick the bar indicator, or ALT+SHIFT+Print, to stop" -t 3000
+	notify-send "🎬 Screen Recording" "Recording started with audio\nClick the bar indicator, or ALT+SHIFT+Print, to stop" -t 3000
 else
-    notify-send "🎬 Screen Recording" "Recording started\nClick the bar indicator, or ALT+SHIFT+Print, to stop" -t 3000
+	notify-send "🎬 Screen Recording" "Recording started\nClick the bar indicator, or ALT+SHIFT+Print, to stop" -t 3000
 fi

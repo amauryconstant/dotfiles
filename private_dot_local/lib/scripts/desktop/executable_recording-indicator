@@ -17,20 +17,20 @@
 PID_FILE="/tmp/screenrecord_$USER.pid"
 
 recording_pid() {
-    [ -f "$PID_FILE" ] || return 1
-    read -r pid < "$PID_FILE" 2>/dev/null || return 1
-    [ -n "$pid" ] || return 1
-    kill -0 "$pid" 2>/dev/null
+	[ -f "$PID_FILE" ] || return 1
+	read -r pid <"$PID_FILE" 2>/dev/null || return 1
+	[ -n "$pid" ] || return 1
+	kill -0 "$pid" 2>/dev/null
 }
 
 if ! recording_pid; then
-    echo '{"text": ""}'
-    exit 0
+	echo '{"text": ""}'
+	exit 0
 fi
 
 STARTED=$(stat -c %Y "$PID_FILE" 2>/dev/null) || STARTED=""
 case "$STARTED" in
-    '' | *[!0-9]*) STARTED=0 ;;
+'' | *[!0-9]*) STARTED=0 ;;
 esac
 
 printf '{"text": "󰻂", "alt": "%s", "tooltip": "Screen recording in progress — click to stop", "class": "active"}\n' "$STARTED"

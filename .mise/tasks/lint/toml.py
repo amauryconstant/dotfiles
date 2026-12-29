@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-#MISE description="Parse the given TOML files"
+# MISE description="Parse the given TOML files"
 import sys
 import tomllib
 

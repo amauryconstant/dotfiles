@@ -17,19 +17,19 @@ PIDFILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/idle-inhibit.pid"
 NOLOCK_CONF="$HOME/.config/hypr/hypridle-nolock.conf"
 
 if [ -f "$MODE_ENV" ]; then
-    rm -f "$MODE_ENV"
-    systemctl --user restart hypridle.service
-    # Presentation mode is an independent switch — if it still holds the idle
-    # inhibitor, the lock listener is loaded but paused. Don't claim otherwise.
-    if [ -f "$PIDFILE" ]; then
-        notify-send "⏸️ Idle Lock" "Lock listener restored — presentation mode still active" -t 2000
-    else
-        notify-send "▶️ Idle Lock" "Auto-lock enabled" -t 2000
-    fi
+	rm -f "$MODE_ENV"
+	systemctl --user restart hypridle.service
+	# Presentation mode is an independent switch — if it still holds the idle
+	# inhibitor, the lock listener is loaded but paused. Don't claim otherwise.
+	if [ -f "$PIDFILE" ]; then
+		notify-send "⏸️ Idle Lock" "Lock listener restored — presentation mode still active" -t 2000
+	else
+		notify-send "▶️ Idle Lock" "Auto-lock enabled" -t 2000
+	fi
 else
-    printf 'HYPRIDLE_CONF=%s\n' "$NOLOCK_CONF" > "$MODE_ENV"
-    systemctl --user restart hypridle.service
-    notify-send "🔅 Idle Lock" "Lock disabled, display still powers off" -t 2000
+	printf 'HYPRIDLE_CONF=%s\n' "$NOLOCK_CONF" >"$MODE_ENV"
+	systemctl --user restart hypridle.service
+	notify-send "🔅 Idle Lock" "Lock disabled, display still powers off" -t 2000
 fi
 
 # Refresh the idle indicator. Best-effort: the shell may legitimately not be

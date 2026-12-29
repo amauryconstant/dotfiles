@@ -7,12 +7,12 @@
 # Source UI library
 # shellcheck disable=SC1090
 if [ -n "$UI_LIB" ] && [ -f "$UI_LIB" ]; then
-    . "$UI_LIB"
+	. "$UI_LIB"
 elif [ -f "$HOME/.local/lib/scripts/core/gum-ui.sh" ]; then
-    . "$HOME/.local/lib/scripts/core/gum-ui.sh"
+	. "$HOME/.local/lib/scripts/core/gum-ui.sh"
 else
-    echo "Error: UI library not found" >&2
-    exit 1
+	echo "Error: UI library not found" >&2
+	exit 1
 fi
 
 ui_title "Create Dotfiles Hook"
@@ -33,8 +33,8 @@ ui_info "Select hook type:"
 HOOK_NAME=$(echo "$HOOK_OPTIONS" | ui_choose)
 
 if [ -z "$HOOK_NAME" ]; then
-    ui_error "No hook selected"
-    exit 1
+	ui_error "No hook selected"
+	exit 1
 fi
 
 HOOKS_DIR="$HOME/.config/dotfiles/hooks"
@@ -42,12 +42,12 @@ HOOK_PATH="$HOOKS_DIR/$HOOK_NAME"
 
 # Check if hook already exists
 if [ -f "$HOOK_PATH" ]; then
-    ui_warning "Hook already exists: $HOOK_NAME"
+	ui_warning "Hook already exists: $HOOK_NAME"
 
-    if ! ui_confirm "Overwrite existing hook?"; then
-        ui_info "Cancelled"
-        exit 0
-    fi
+	if ! ui_confirm "Overwrite existing hook?"; then
+		ui_info "Cancelled"
+		exit 0
+	fi
 fi
 
 # Create hooks directory if needed
@@ -55,44 +55,44 @@ mkdir -p "$HOOKS_DIR"
 
 # Generate hook template based on type
 case "$HOOK_NAME" in
-    theme-change)
-        HOOK_DESC="After theme switch"
-        HOOK_ARGS="\$1=theme_name"
-        HOOK_EXAMPLE='notify-send "Theme" "Switched to: $1"'
-        ;;
-    package-sync)
-        HOOK_DESC="After package sync completes"
-        HOOK_ARGS="\$1=operation (sync/install/remove)"
-        HOOK_EXAMPLE='echo "Package sync: $1" >> ~/.local/state/dotfiles/package-sync.log'
-        ;;
-    wallpaper-change)
-        HOOK_DESC="After wallpaper set"
-        HOOK_ARGS="\$1=wallpaper_path"
-        HOOK_EXAMPLE='# Upload to cloud or sync to devices
+theme-change)
+	HOOK_DESC="After theme switch"
+	HOOK_ARGS="\$1=theme_name"
+	HOOK_EXAMPLE='notify-send "Theme" "Switched to: $1"'
+	;;
+package-sync)
+	HOOK_DESC="After package sync completes"
+	HOOK_ARGS="\$1=operation (sync/install/remove)"
+	HOOK_EXAMPLE='echo "Package sync: $1" >> ~/.local/state/dotfiles/package-sync.log'
+	;;
+wallpaper-change)
+	HOOK_DESC="After wallpaper set"
+	HOOK_ARGS="\$1=wallpaper_path"
+	HOOK_EXAMPLE='# Upload to cloud or sync to devices
 # rsync "$1" server:/wallpapers/'
-        ;;
-    dark-mode-change)
-        HOOK_DESC="After dark/light mode switch"
-        HOOK_ARGS="\$1=mode (dark/light)"
-        HOOK_EXAMPLE='# Update external services
+	;;
+dark-mode-change)
+	HOOK_DESC="After dark/light mode switch"
+	HOOK_ARGS="\$1=mode (dark/light)"
+	HOOK_EXAMPLE='# Update external services
 # curl -X POST https://myservice.com/theme -d "mode=$1"'
-        ;;
-    pre-maintenance)
-        HOOK_DESC="Before system maintenance runs"
-        HOOK_ARGS="none"
-        HOOK_EXAMPLE='# Stop services, prepare backups
+	;;
+pre-maintenance)
+	HOOK_DESC="Before system maintenance runs"
+	HOOK_ARGS="none"
+	HOOK_EXAMPLE='# Stop services, prepare backups
 # systemctl --user stop myservice'
-        ;;
-    post-maintenance)
-        HOOK_DESC="After system maintenance completes"
-        HOOK_ARGS="\$1=status (success/failure)"
-        HOOK_EXAMPLE='# Restart services, validate
+	;;
+post-maintenance)
+	HOOK_DESC="After system maintenance completes"
+	HOOK_ARGS="\$1=status (success/failure)"
+	HOOK_EXAMPLE='# Restart services, validate
 # [ "$1" = "success" ] && systemctl --user start myservice'
-        ;;
-    idle-change)
-        HOOK_DESC="On hypridle idle timeout/resume (listener 1)"
-        HOOK_ARGS="\$1=event (timeout/resume)"
-        HOOK_EXAMPLE='# NOTE: resume fires on ANY activity, BEFORE authentication.
+	;;
+idle-change)
+	HOOK_DESC="On hypridle idle timeout/resume (listener 1)"
+	HOOK_ARGS="\$1=event (timeout/resume)"
+	HOOK_EXAMPLE='# NOTE: resume fires on ANY activity, BEFORE authentication.
 # For true lock/unlock events use the lock-change hook instead.
 case "$1" in
     timeout)
@@ -102,11 +102,11 @@ case "$1" in
         # Activity detected (still locked!) - prepare, do not trust as unlocked
         ;;
 esac'
-        ;;
-    lock-change)
-        HOOK_DESC="On true session lock/unlock (hypridle on_lock_cmd/on_unlock_cmd)"
-        HOOK_ARGS="\$1=event (lock/unlock)"
-        HOOK_EXAMPLE='case "$1" in
+	;;
+lock-change)
+	HOOK_DESC="On true session lock/unlock (hypridle on_lock_cmd/on_unlock_cmd)"
+	HOOK_ARGS="\$1=event (lock/unlock)"
+	HOOK_EXAMPLE='case "$1" in
     lock)
         # Session locked - pause media, mute mic, stop syncs
         ;;
@@ -114,17 +114,17 @@ esac'
         # Authenticated and unlocked - safe to resume sensitive work
         ;;
 esac'
-        ;;
-    session-start)
-        HOOK_DESC="On Hyprland session startup (after 5s delay)"
-        HOOK_ARGS="none"
-        HOOK_EXAMPLE='# Launch personal services on session start
+	;;
+session-start)
+	HOOK_DESC="On Hyprland session startup (after 5s delay)"
+	HOOK_ARGS="none"
+	HOOK_EXAMPLE='# Launch personal services on session start
 # systemctl --user start myservice'
-        ;;
+	;;
 esac
 
 # Create hook file with template
-cat > "$HOOK_PATH" <<EOF
+cat >"$HOOK_PATH" <<EOF
 #!/usr/bin/env sh
 
 # Hook: $HOOK_NAME

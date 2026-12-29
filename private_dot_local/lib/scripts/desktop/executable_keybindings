@@ -16,28 +16,28 @@
 # Hyprctl returns modmask as a bitmask: 64=SUPER, 8=ALT, 4=CTRL, 1=SHIFT
 # This function converts the numeric value to human-readable modifier strings
 decode_modmask() {
-    local mask=$1
-    local mods=""
+	local mask=$1
+	local mods=""
 
-    # Check each bit and build modifier string
-    if [ $((mask & 64)) -ne 0 ]; then
-        mods="SUPER"
-    fi
-    if [ $((mask & 8)) -ne 0 ]; then
-        [ -n "$mods" ] && mods="$mods "
-        mods="${mods}ALT"
-    fi
-    if [ $((mask & 4)) -ne 0 ]; then
-        [ -n "$mods" ] && mods="$mods "
-        mods="${mods}CTRL"
-    fi
-    if [ $((mask & 1)) -ne 0 ]; then
-        [ -n "$mods" ] && mods="$mods "
-        mods="${mods}SHIFT"
-    fi
+	# Check each bit and build modifier string
+	if [ $((mask & 64)) -ne 0 ]; then
+		mods="SUPER"
+	fi
+	if [ $((mask & 8)) -ne 0 ]; then
+		[ -n "$mods" ] && mods="$mods "
+		mods="${mods}ALT"
+	fi
+	if [ $((mask & 4)) -ne 0 ]; then
+		[ -n "$mods" ] && mods="$mods "
+		mods="${mods}CTRL"
+	fi
+	if [ $((mask & 1)) -ne 0 ]; then
+		[ -n "$mods" ] && mods="$mods "
+		mods="${mods}SHIFT"
+	fi
 
-    # Return empty string if no modifiers
-    echo "$mods"
+	# Return empty string if no modifiers
+	echo "$mods"
 }
 
 # ============================================================================
@@ -45,44 +45,44 @@ decode_modmask() {
 # ============================================================================
 # Convert special keys to readable names or Nerd Font icons
 map_key_symbol() {
-    local key="$1"
+	local key="$1"
 
-    # Media keys → Icons
-    case "$key" in
-        "XF86AudioRaiseVolume") echo "󰝝" ;;
-        "XF86AudioLowerVolume") echo "󰝞" ;;
-        "XF86AudioMute") echo "󰓄" ;;
-        "XF86AudioPlay") echo "󰐊" ;;
-        "XF86AudioPause") echo "󰏤" ;;
-        "XF86AudioNext") echo "󰒭" ;;
-        "XF86AudioPrev") echo "󰒮" ;;
-        "XF86MonBrightnessUp") echo "󰃠" ;;
-        "XF86MonBrightnessDown") echo "󰃞" ;;
+	# Media keys → Icons
+	case "$key" in
+	"XF86AudioRaiseVolume") echo "󰝝" ;;
+	"XF86AudioLowerVolume") echo "󰝞" ;;
+	"XF86AudioMute") echo "󰓄" ;;
+	"XF86AudioPlay") echo "󰐊" ;;
+	"XF86AudioPause") echo "󰏤" ;;
+	"XF86AudioNext") echo "󰒭" ;;
+	"XF86AudioPrev") echo "󰒮" ;;
+	"XF86MonBrightnessUp") echo "󰃠" ;;
+	"XF86MonBrightnessDown") echo "󰃞" ;;
 
-        # Arrow keys → Icons
-        # 🚨 These four were EMPTY STRINGS until 2026-09-13 -- valid shell, valid
-        # strings, nothing rendered and no error anywhere. Third instance of that
-        # trap in this repo. Written from explicit codepoints:
-        # md-arrow_left(0xf004d) right(0xf0054) up(0xf005d) down(0xf0045).
-        "left") echo "󰁍" ;;
-        "right") echo "󰁔" ;;
-        "up") echo "󰁝" ;;
-        "down") echo "󰁅" ;;
+	# Arrow keys → Icons
+	# 🚨 These four were EMPTY STRINGS until 2026-09-13 -- valid shell, valid
+	# strings, nothing rendered and no error anywhere. Third instance of that
+	# trap in this repo. Written from explicit codepoints:
+	# md-arrow_left(0xf004d) right(0xf0054) up(0xf005d) down(0xf0045).
+	"left") echo "󰁍" ;;
+	"right") echo "󰁔" ;;
+	"up") echo "󰁝" ;;
+	"down") echo "󰁅" ;;
 
-        # Mouse buttons
-        "mouse:272") echo "󰍽 Left" ;;
-        "mouse:273") echo "󰍽 Right" ;;
-        "mouse_down") echo "󰍽 Wheel↓" ;;
-        "mouse_up") echo "󰍽 Wheel↑" ;;
+	# Mouse buttons
+	"mouse:272") echo "󰍽 Left" ;;
+	"mouse:273") echo "󰍽 Right" ;;
+	"mouse_down") echo "󰍽 Wheel↓" ;;
+	"mouse_up") echo "󰍽 Wheel↑" ;;
 
-        # Special keys
-        "Return") echo "Enter" ;;
-        "Print") echo "PrtSc" ;;
-        "slash") echo "/" ;;
+	# Special keys
+	"Return") echo "Enter" ;;
+	"Print") echo "PrtSc" ;;
+	"slash") echo "/" ;;
 
-        # Default: Return as-is (capitalize first letter)
-        *) echo "$key" | awk '{print toupper(substr($0,1,1)) tolower(substr($0,2))}' ;;
-    esac
+	# Default: Return as-is (capitalize first letter)
+	*) echo "$key" | awk '{print toupper(substr($0,1,1)) tolower(substr($0,2))}' ;;
+	esac
 }
 
 # ============================================================================
@@ -95,44 +95,44 @@ map_key_symbol() {
 # bind (o.bind folds it in), so that string is what gets classified instead.
 # Keep both: the .conf branch still exists, and hyprctl is the only source here.
 category_from_description() {
-    case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
-        *workspace* | *scratchpad*) echo "Workspaces" ;;
-        *focus* | *"move window"* | *resize* | *swap* | *float* | *fullscreen* | *"close window"* | *pseudo* | *split* | *pop*) echo "Windows" ;;
-        *shrink* | *expand* | *"in group"* | *"other monitor"* | *"rogue windows"* | *picture-in-picture*) echo "Windows" ;;
-        *volume* | *mute* | *brightness* | *play* | *track* | *media*) echo "Media and Hardware" ;;
-        *audio* | *pause* | *touchpad* | *bluetooth* | *wifi* | *battery* | *lid*) echo "Media and Hardware" ;;
-        *screenshot* | *record* | *capture* | *"qr"* | *"text extraction"*) echo "Capture" ;;
-        *theme* | *wallpaper* | *nightlight* | *"night light"* | *gaps* | *bar*) echo "Appearance" ;;
-        *"dark mode"* | *"monitor switcher"* | *zoom* | *"color picker"*) echo "Appearance" ;;
-        *launch* | *terminal* | *browser* | *"file manager"* | *menu* | *clipboard*) echo "Applications" ;;
-        *lock* | *idle* | *power* | *exit* | *reload* | *sleep* | *suspend*) echo "System Control" ;;
-        *notification* | *"keybinding help"* | *"activity monitor"* | *settings*) echo "System Control" ;;
-        *dictation* | *voice* | *voxtype* | *kanata* | *layer*) echo "Input" ;;
-        *) echo "Other Bindings" ;;
-    esac
+	case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+	*workspace* | *scratchpad*) echo "Workspaces" ;;
+	*focus* | *"move window"* | *resize* | *swap* | *float* | *fullscreen* | *"close window"* | *pseudo* | *split* | *pop*) echo "Windows" ;;
+	*shrink* | *expand* | *"in group"* | *"other monitor"* | *"rogue windows"* | *picture-in-picture*) echo "Windows" ;;
+	*volume* | *mute* | *brightness* | *play* | *track* | *media*) echo "Media and Hardware" ;;
+	*audio* | *pause* | *touchpad* | *bluetooth* | *wifi* | *battery* | *lid*) echo "Media and Hardware" ;;
+	*screenshot* | *record* | *capture* | *"qr"* | *"text extraction"*) echo "Capture" ;;
+	*theme* | *wallpaper* | *nightlight* | *"night light"* | *gaps* | *bar*) echo "Appearance" ;;
+	*"dark mode"* | *"monitor switcher"* | *zoom* | *"color picker"*) echo "Appearance" ;;
+	*launch* | *terminal* | *browser* | *"file manager"* | *menu* | *clipboard*) echo "Applications" ;;
+	*lock* | *idle* | *power* | *exit* | *reload* | *sleep* | *suspend*) echo "System Control" ;;
+	*notification* | *"keybinding help"* | *"activity monitor"* | *settings*) echo "System Control" ;;
+	*dictation* | *voice* | *voxtype* | *kanata* | *layer*) echo "Input" ;;
+	*) echo "Other Bindings" ;;
+	esac
 }
 
 get_category() {
-    local dispatcher="$1"
-    local description="$2"
+	local dispatcher="$1"
+	local description="$2"
 
-    if [ "$dispatcher" = "__lua" ]; then
-        category_from_description "$description"
-        return
-    fi
+	if [ "$dispatcher" = "__lua" ]; then
+		category_from_description "$description"
+		return
+	fi
 
-    case "$dispatcher" in
-        "exec") echo "Execute Commands" ;;
-        "workspace") echo "Navigate Workspaces" ;;
-        "movetoworkspace"|"movetoworkspacesilent") echo "Move Windows" ;;
-        "movefocus") echo "Focus Navigation" ;;
-        "movewindow"|"resizewindow") echo "Window Movement" ;;
-        "killactive"|"togglefloating"|"pseudo"|"togglesplit") echo "Window Management" ;;
-        "fullscreen") echo "Toggle Functions" ;;
-        "togglespecialworkspace") echo "Special Workspaces" ;;
-        "exit") echo "System Control" ;;
-        *) echo "Other Bindings" ;;
-    esac
+	case "$dispatcher" in
+	"exec") echo "Execute Commands" ;;
+	"workspace") echo "Navigate Workspaces" ;;
+	"movetoworkspace" | "movetoworkspacesilent") echo "Move Windows" ;;
+	"movefocus") echo "Focus Navigation" ;;
+	"movewindow" | "resizewindow") echo "Window Movement" ;;
+	"killactive" | "togglefloating" | "pseudo" | "togglesplit") echo "Window Management" ;;
+	"fullscreen") echo "Toggle Functions" ;;
+	"togglespecialworkspace") echo "Special Workspaces" ;;
+	"exit") echo "System Control" ;;
+	*) echo "Other Bindings" ;;
+	esac
 }
 
 # ============================================================================
@@ -140,61 +140,61 @@ get_category() {
 # ============================================================================
 # Creates a readable description from dispatcher and arguments
 get_description() {
-    local dispatcher="$1"
-    local arg="$2"
+	local dispatcher="$1"
+	local arg="$2"
 
-    case "$dispatcher" in
-        "exec")
-            # Clean up common exec commands
-            case "$arg" in
-                *"ghostty"*) echo "Terminal" ;;
-                *"quickshell-toggle launcher"*) echo "Application launcher" ;;
-                *"quickshell-toggle power"*) echo "Power menu" ;;
-                *"quickshell-menu"*) echo "Menu" ;;
-                *"dolphin"*) echo "File manager" ;;
-                *"cliphist"*) echo "Clipboard history" ;;
-                *"grim"*"slurp"*) echo "Screenshot (region)" ;;
-                *"grim"*) echo "Screenshot (full)" ;;
-                *"pamixer -i"*) echo "Volume up" ;;
-                *"pamixer -d"*) echo "Volume down" ;;
-                *"pamixer -t"*) echo "Toggle mute" ;;
-                *"brightnessctl"*"+") echo "Brightness up" ;;
-                *"brightnessctl"*"-") echo "Brightness down" ;;
-                *"playerctl play-pause"*) echo "Play/Pause" ;;
-                *"playerctl next"*) echo "Next track" ;;
-                *"playerctl previous"*) echo "Previous track" ;;
-                *"wlogout"*) echo "Power menu" ;;
-                *) echo "Run: $(echo "$arg" | cut -d' ' -f1)" ;;
-            esac
-            ;;
-        "workspace")
-            [ "$arg" = "e+1" ] && echo "Next workspace" && return
-            [ "$arg" = "e-1" ] && echo "Previous workspace" && return
-            echo "Switch to workspace $arg"
-            ;;
-        "movetoworkspace"|"movetoworkspacesilent")
-            echo "Move to workspace $arg"
-            ;;
-        "movefocus")
-            case "$arg" in
-                "l") echo "Focus left" ;;
-                "r") echo "Focus right" ;;
-                "u") echo "Focus up" ;;
-                "d") echo "Focus down" ;;
-                *) echo "Focus $arg" ;;
-            esac
-            ;;
-        "killactive") echo "Close window" ;;
-        "togglefloating") echo "Toggle floating" ;;
-        "fullscreen") echo "Toggle fullscreen" ;;
-        "pseudo") echo "Toggle pseudotile" ;;
-        "togglesplit") echo "Toggle split direction" ;;
-        "togglespecialworkspace") echo "Toggle scratchpad" ;;
-        "exit") echo "Exit Hyprland" ;;
-        "movewindow") echo "Move window $arg" ;;
-        "resizewindow") echo "Resize window (drag)" ;;
-        *) echo "$dispatcher $arg" ;;
-    esac
+	case "$dispatcher" in
+	"exec")
+		# Clean up common exec commands
+		case "$arg" in
+		*"ghostty"*) echo "Terminal" ;;
+		*"quickshell-toggle launcher"*) echo "Application launcher" ;;
+		*"quickshell-toggle power"*) echo "Power menu" ;;
+		*"quickshell-menu"*) echo "Menu" ;;
+		*"dolphin"*) echo "File manager" ;;
+		*"cliphist"*) echo "Clipboard history" ;;
+		*"grim"*"slurp"*) echo "Screenshot (region)" ;;
+		*"grim"*) echo "Screenshot (full)" ;;
+		*"pamixer -i"*) echo "Volume up" ;;
+		*"pamixer -d"*) echo "Volume down" ;;
+		*"pamixer -t"*) echo "Toggle mute" ;;
+		*"brightnessctl"*"+") echo "Brightness up" ;;
+		*"brightnessctl"*"-") echo "Brightness down" ;;
+		*"playerctl play-pause"*) echo "Play/Pause" ;;
+		*"playerctl next"*) echo "Next track" ;;
+		*"playerctl previous"*) echo "Previous track" ;;
+		*"wlogout"*) echo "Power menu" ;;
+		*) echo "Run: $(echo "$arg" | cut -d' ' -f1)" ;;
+		esac
+		;;
+	"workspace")
+		[ "$arg" = "e+1" ] && echo "Next workspace" && return
+		[ "$arg" = "e-1" ] && echo "Previous workspace" && return
+		echo "Switch to workspace $arg"
+		;;
+	"movetoworkspace" | "movetoworkspacesilent")
+		echo "Move to workspace $arg"
+		;;
+	"movefocus")
+		case "$arg" in
+		"l") echo "Focus left" ;;
+		"r") echo "Focus right" ;;
+		"u") echo "Focus up" ;;
+		"d") echo "Focus down" ;;
+		*) echo "Focus $arg" ;;
+		esac
+		;;
+	"killactive") echo "Close window" ;;
+	"togglefloating") echo "Toggle floating" ;;
+	"fullscreen") echo "Toggle fullscreen" ;;
+	"pseudo") echo "Toggle pseudotile" ;;
+	"togglesplit") echo "Toggle split direction" ;;
+	"togglespecialworkspace") echo "Toggle scratchpad" ;;
+	"exit") echo "Exit Hyprland" ;;
+	"movewindow") echo "Move window $arg" ;;
+	"resizewindow") echo "Resize window (drag)" ;;
+	*) echo "$dispatcher $arg" ;;
+	esac
 }
 
 # ============================================================================
@@ -206,8 +206,8 @@ bindings_json=$(hyprctl binds -j)
 
 # Check if hyprctl succeeded
 if [ -z "$bindings_json" ] || [ "$bindings_json" = "[]" ]; then
-    echo "Error: Unable to fetch keybindings from hyprctl"
-    exit 1
+	echo "Error: Unable to fetch keybindings from hyprctl"
+	exit 1
 fi
 
 # Process JSON with jaq: Extract and format each binding
@@ -217,42 +217,42 @@ processed=$(echo "$bindings_json" | jaq -r '.[] |
     "\(.modmask)|\(.key)|\(.dispatcher)|\(.arg)|\(.description // "")"' 2>/dev/null)
 
 if [ -z "$processed" ]; then
-    echo "Error: Failed to process keybindings with jaq"
-    exit 1
+	echo "Error: Failed to process keybindings with jaq"
+	exit 1
 fi
 
 # Transform into categorized, formatted output
 output=""
 while IFS='|' read -r modmask key dispatcher arg declared; do
-    # Skip empty or invalid entries
-    [ -z "$dispatcher" ] && continue
+	# Skip empty or invalid entries
+	[ -z "$dispatcher" ] && continue
 
-    # Decode modifiers
-    mods=$(decode_modmask "$modmask")
+	# Decode modifiers
+	mods=$(decode_modmask "$modmask")
 
-    # Map key to symbol
-    key_symbol=$(map_key_symbol "$key")
+	# Map key to symbol
+	key_symbol=$(map_key_symbol "$key")
 
-    # A declared description always wins: it is what the binding says about
-    # itself, while get_description below is a guess from the command line.
-    if [ -n "$declared" ]; then
-        description="$declared"
-    else
-        description=$(get_description "$dispatcher" "$arg")
-    fi
+	# A declared description always wins: it is what the binding says about
+	# itself, while get_description below is a guess from the command line.
+	if [ -n "$declared" ]; then
+		description="$declared"
+	else
+		description=$(get_description "$dispatcher" "$arg")
+	fi
 
-    category=$(get_category "$dispatcher" "$description")
+	category=$(get_category "$dispatcher" "$description")
 
-    # Build keybinding string
-    if [ -n "$mods" ]; then
-        keybind="$mods + $key_symbol"
-    else
-        keybind="$key_symbol"
-    fi
+	# Build keybinding string
+	if [ -n "$mods" ]; then
+		keybind="$mods + $key_symbol"
+	else
+		keybind="$key_symbol"
+	fi
 
-    # Append to output with delimiter
-    output="${output}${category}§§${keybind}§§${description}\n"
-done << EOF
+	# Append to output with delimiter
+	output="${output}${category}§§${keybind}§§${description}\n"
+done <<EOF
 $processed
 EOF
 
@@ -261,10 +261,10 @@ EOF
 # sharing, and everything below is a fixed-width table that only a monospace
 # picker can render. The shell draws its own document from these rows.
 if [ "${1:-}" = "--json" ]; then
-    printf '%b' "$output" |
-        jaq -R -s 'split("\n") | map(select(length > 0) | split("§§") |
+	printf '%b' "$output" |
+		jaq -R -s 'split("\n") | map(select(length > 0) | split("§§") |
             {category: .[0], keys: .[1], description: .[2]})'
-    exit 0
+	exit 0
 fi
 
 # Sort and group by category using awk
@@ -299,6 +299,6 @@ END {
 # Display only -- the chosen line is discarded, this is a reference sheet.
 # Filtering is case-insensitive in the picker, so --insensitive has no successor
 # and needs none.
-echo "$formatted" | "$HOME/.local/lib/scripts/desktop/quickshell-menu" --prompt "Keybindings" > /dev/null
+echo "$formatted" | "$HOME/.local/lib/scripts/desktop/quickshell-menu" --prompt "Keybindings" >/dev/null
 
 exit 0

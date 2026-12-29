@@ -13,7 +13,7 @@ if [ "${CLIPBOARD_STATE:-}" = "sensitive" ]; then exit 0; fi
 
 # --- Layer 0: voxtype dictation (marker touched by voxtype pre_output_command) ---
 marker="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/voxtype-output"
-if [ -f "$marker" ] && [ $(( $(date +%s) - $(stat -c %Y "$marker") )) -le 2 ]; then exit 0; fi
+if [ -f "$marker" ] && [ $(($(date +%s) - $(stat -c %Y "$marker"))) -le 2 ]; then exit 0; fi
 
 # --- Active window context ---
 active_window=$(hyprctl activewindow -j 2>/dev/null) || active_window="{}"
@@ -28,17 +28,17 @@ if printf '%s' "$window_title" | grep -qiE 'bitwarden|vault|password|credential|
 
 # Browsers on auth/login pages (both class AND title must match)
 if printf '%s' "$window_class" | grep -qiE 'firefox|chromium|brave-browser|google-chrome|librewolf'; then
-    if printf '%s' "$window_title" | grep -qiE 'sign.?in|log.?in|password|passphrase|credentials|unlock|authenticate|two.?factor|2fa|mfa|security key'; then
-        exit 0
-    fi
+	if printf '%s' "$window_title" | grep -qiE 'sign.?in|log.?in|password|passphrase|credentials|unlock|authenticate|two.?factor|2fa|mfa|security key'; then
+		exit 0
+	fi
 fi
 
 # Terminals running sensitive commands (ssh, sudo, gpg, pass, age, gopass)
 # Trailing spaces prevent matching 'passage', 'gopassword', etc.
 if printf '%s' "$window_class" | grep -qiE 'ghostty|kitty|alacritty|foot|wezterm'; then
-    if printf '%s' "$window_title" | grep -qiE 'ssh |sudo |su -|gpg |age |pass |gopass '; then
-        exit 0
-    fi
+	if printf '%s' "$window_title" | grep -qiE 'ssh |sudo |su -|gpg |age |pass |gopass '; then
+		exit 0
+	fi
 fi
 
 # --- Layer 2: Content filtering ---
@@ -47,15 +47,15 @@ fi
 
 # Fast check: shell export lines (export VAR=value, e.g. from mise env)
 if printf '%s' "$content" | grep -qE '^export [A-Za-z_][A-Za-z0-9_]*=.+'; then
-    exit 0
+	exit 0
 fi
 
 # Secret detection: gitleaks stdin scans for API keys, tokens, credentials, etc.
 # Exit 0 = no secrets found; exit 1 = secrets found; exit 126 = unexpected error
 if command -v gitleaks >/dev/null 2>&1; then
-    if ! printf '%s' "$content" | gitleaks stdin --no-banner 2>/dev/null; then
-        exit 0
-    fi
+	if ! printf '%s' "$content" | gitleaks stdin --no-banner 2>/dev/null; then
+		exit 0
+	fi
 fi
 
 # --- Store in clipboard history ---

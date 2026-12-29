@@ -20,11 +20,11 @@ $(size)
 EOF2
 
 if [ "$w1" -gt "$w0" ] || [ "$h1" -lt "$h0" ]; then
-    mode="Stacked (top / bottom)"
+	mode="Stacked (top / bottom)"
 elif [ "$h1" -gt "$h0" ] || [ "$w1" -lt "$w0" ]; then
-    mode="Side by side (left / right)"
+	mode="Side by side (left / right)"
 else
-    mode="No split to toggle"
+	mode="No split to toggle"
 fi
 
 notify-send "Split direction" "$mode" -t 1500

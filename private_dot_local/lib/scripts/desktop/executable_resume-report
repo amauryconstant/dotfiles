@@ -16,18 +16,18 @@
 # hypridle or alter the session.
 
 report() {
-    lock=$(timeout 1 quickshell -c dotfiles ipc call lock status 2>/dev/null | tr '\n' ' ')
-    "$HOME/.local/lib/scripts/desktop/session-locked" >/dev/null 2>&1
-    locked=$?
-    dpms=$(timeout 2 hyprctl -j monitors 2>/dev/null |
-        jaq -r '[.[] | "\(.name)=\(.dpmsStatus)"] | join(",")' 2>/dev/null)
-    surfaces=$(timeout 2 hyprctl layers 2>/dev/null | grep -ci 'lock')
-    qs=$(systemctl --user is-active quickshell.service 2>/dev/null)
-    logger -t resume-report "$1 lock=[${lock:-none}] locked=$locked dpms=[${dpms:-none}] lock-surfaces=${surfaces:-0} qs=$qs"
+	lock=$(timeout 1 quickshell -c dotfiles ipc call lock status 2>/dev/null | tr '\n' ' ')
+	"$HOME/.local/lib/scripts/desktop/session-locked" >/dev/null 2>&1
+	locked=$?
+	dpms=$(timeout 2 hyprctl -j monitors 2>/dev/null |
+		jaq -r '[.[] | "\(.name)=\(.dpmsStatus)"] | join(",")' 2>/dev/null)
+	surfaces=$(timeout 2 hyprctl layers 2>/dev/null | grep -ci 'lock')
+	qs=$(systemctl --user is-active quickshell.service 2>/dev/null)
+	logger -t resume-report "$1 lock=[${lock:-none}] locked=$locked dpms=[${dpms:-none}] lock-surfaces=${surfaces:-0} qs=$qs"
 }
 
 report now
 (
-    sleep 10
-    report +10s
+	sleep 10
+	report +10s
 ) </dev/null >/dev/null 2>&1 &

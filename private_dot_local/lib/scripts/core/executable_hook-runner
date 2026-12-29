@@ -17,13 +17,14 @@ LOG_FILE="$HOME/.local/state/dotfiles/hook.log"
 
 # Execute hook if it exists and is executable
 if [[ -x "$HOOK_PATH" ]]; then
-    if [[ "${HOOK_DEBUG:-0}" = "1" ]]; then
-        mkdir -p "$(dirname "$LOG_FILE")"
-        { echo "--- $(date '+%Y-%m-%d %H:%M:%S') hook=$HOOK_NAME args=$* ---"
-          "$HOOK_PATH" "$@" 2>&1
-          echo "exit=$?"
-        } >> "$LOG_FILE"
-    else
-        "$HOOK_PATH" "$@" 2>/dev/null || true
-    fi
+	if [[ "${HOOK_DEBUG:-0}" = "1" ]]; then
+		mkdir -p "$(dirname "$LOG_FILE")"
+		{
+			echo "--- $(date '+%Y-%m-%d %H:%M:%S') hook=$HOOK_NAME args=$* ---"
+			"$HOOK_PATH" "$@" 2>&1
+			echo "exit=$?"
+		} >>"$LOG_FILE"
+	else
+		"$HOOK_PATH" "$@" 2>/dev/null || true
+	fi
 fi

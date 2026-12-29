@@ -19,70 +19,70 @@ SETTLE_DELAY="${DOTFILES_SESSION_SETTLE_DELAY:-3}"
 
 # Debug logging (for AI debugging)
 log_debug() {
-    logger -t hypr-session "[DEBUG] $*"
+	logger -t hypr-session "[DEBUG] $*"
 }
 
 log_info() {
-    logger -t hypr-session "[INFO] $*"
+	logger -t hypr-session "[INFO] $*"
 }
 
 # Check critical dependencies
 check_dependencies() {
-    for cmd in hyprctl jaq; do
-        if ! command -v "$cmd" >/dev/null 2>&1; then
-            timeout 1 notify-send "Session Manager" "❌ Missing dependency: $cmd\nRun: chezmoi apply" -u critical -t 5000 2>/dev/null || true
-            logger -t hypr-session "[ERROR] session-restore: missing dependency $cmd"
-            exit 1
-        fi
-    done
-    log_debug "session-restore: dependencies OK"
+	for cmd in hyprctl jaq; do
+		if ! command -v "$cmd" >/dev/null 2>&1; then
+			timeout 1 notify-send "Session Manager" "❌ Missing dependency: $cmd\nRun: chezmoi apply" -u critical -t 5000 2>/dev/null || true
+			logger -t hypr-session "[ERROR] session-restore: missing dependency $cmd"
+			exit 1
+		fi
+	done
+	log_debug "session-restore: dependencies OK"
 }
 
 # Wait for Hyprland to be ready
 wait_for_hyprland() {
-    local timeout="${1:-30}"
-    local elapsed=0
-    
-    log_debug "session-restore: waiting for Hyprland (timeout: ${timeout}s)"
-    while [ $elapsed -lt $timeout ]; do
-        if hyprctl version >/dev/null 2>&1; then
-            log_debug "session-restore: Hyprland ready"
-            return 0
-        fi
-        sleep 0.5
-        elapsed=$((elapsed + 1))
-    done
-    
-    timeout 1 notify-send "Session Manager" "❌ Hyprland not responding after ${timeout}s" -u critical -t 5000 2>/dev/null || true
-    logger -t hypr-session "[ERROR] session-restore: Hyprland not responding after ${timeout}s"
-    return 1
+	local timeout="${1:-30}"
+	local elapsed=0
+
+	log_debug "session-restore: waiting for Hyprland (timeout: ${timeout}s)"
+	while [ $elapsed -lt $timeout ]; do
+		if hyprctl version >/dev/null 2>&1; then
+			log_debug "session-restore: Hyprland ready"
+			return 0
+		fi
+		sleep 0.5
+		elapsed=$((elapsed + 1))
+	done
+
+	timeout 1 notify-send "Session Manager" "❌ Hyprland not responding after ${timeout}s" -u critical -t 5000 2>/dev/null || true
+	logger -t hypr-session "[ERROR] session-restore: Hyprland not responding after ${timeout}s"
+	return 1
 }
 
 # Validate session schema
 validate_session_schema() {
-    local file="$1"
-    
-    if ! jaq -e '.clients' "$file" >/dev/null 2>&1; then
-        timeout 1 notify-send "Session Manager" "❌ Invalid session: missing 'clients' array" -u critical -t 5000 2>/dev/null || true
-        logger -t hypr-session "[ERROR] session-restore: invalid schema missing clients"
-        return 1
-    fi
-    
-    if ! jaq -e '.metadata' "$file" >/dev/null 2>&1; then
-        timeout 1 notify-send "Session Manager" "❌ Invalid session: missing 'metadata' object" -u critical -t 5000 2>/dev/null || true
-        logger -t hypr-session "[ERROR] session-restore: invalid schema missing metadata"
-        return 1
-    fi
-    
-    local invalid_clients
-    invalid_clients=$(jaq -r '[.clients[] | select(.launchCommand == null)] | length' "$file")
-    if [ "$invalid_clients" -gt 0 ]; then
-        timeout 1 notify-send "Session Manager" "⚠️ $invalid_clients window(s) will be skipped (no launch command)" -u normal -t 4000 2>/dev/null || true
-        logger -t hypr-session "[WARN] session-restore: $invalid_clients clients missing launchCommand, will skip"
-    fi
-    
-    log_debug "session-restore: schema validated"
-    return 0
+	local file="$1"
+
+	if ! jaq -e '.clients' "$file" >/dev/null 2>&1; then
+		timeout 1 notify-send "Session Manager" "❌ Invalid session: missing 'clients' array" -u critical -t 5000 2>/dev/null || true
+		logger -t hypr-session "[ERROR] session-restore: invalid schema missing clients"
+		return 1
+	fi
+
+	if ! jaq -e '.metadata' "$file" >/dev/null 2>&1; then
+		timeout 1 notify-send "Session Manager" "❌ Invalid session: missing 'metadata' object" -u critical -t 5000 2>/dev/null || true
+		logger -t hypr-session "[ERROR] session-restore: invalid schema missing metadata"
+		return 1
+	fi
+
+	local invalid_clients
+	invalid_clients=$(jaq -r '[.clients[] | select(.launchCommand == null)] | length' "$file")
+	if [ "$invalid_clients" -gt 0 ]; then
+		timeout 1 notify-send "Session Manager" "⚠️ $invalid_clients window(s) will be skipped (no launch command)" -u normal -t 4000 2>/dev/null || true
+		logger -t hypr-session "[WARN] session-restore: $invalid_clients clients missing launchCommand, will skip"
+	fi
+
+	log_debug "session-restore: schema validated"
+	return 0
 }
 
 check_dependencies
@@ -90,294 +90,294 @@ wait_for_hyprland || exit 1
 
 # Validate slot name
 if ! echo "$SLOT" | grep -qE '^[a-zA-Z0-9_-]+$'; then
-    timeout 1 notify-send "Session Manager" "❌ Invalid slot name: $SLOT" -u critical -t 3000 2>/dev/null || true
-    exit 1
+	timeout 1 notify-send "Session Manager" "❌ Invalid slot name: $SLOT" -u critical -t 3000 2>/dev/null || true
+	exit 1
 fi
 
 # Check if enrichment file exists
 enrichment_file="$SESSION_DIR/hyprland-session-$SLOT.json"
 
 if [ ! -f "$enrichment_file" ]; then
-    timeout 1 notify-send "Session Manager" "No saved session found for slot: $SLOT" -u critical -t 3000 2>/dev/null || true
-    logger -t hypr-session "[ERROR] session-restore: no session file for slot=$SLOT"
-    exit 1
+	timeout 1 notify-send "Session Manager" "No saved session found for slot: $SLOT" -u critical -t 3000 2>/dev/null || true
+	logger -t hypr-session "[ERROR] session-restore: no session file for slot=$SLOT"
+	exit 1
 fi
 
 validate_session_schema "$enrichment_file" || exit 1
 
 # Load single-instance apps (one per line)
 load_single_instance_apps() {
-    if [ -f "$SINGLE_INSTANCE_FILE" ]; then
-        grep -v '^#' "$SINGLE_INSTANCE_FILE" | grep -v '^$'
-    else
-        # Default single-instance apps
-        printf "firefox\nfirefox-esr\nchromium\nbrave\ncode\ncode-oss\nvscodium\n"
-    fi
+	if [ -f "$SINGLE_INSTANCE_FILE" ]; then
+		grep -v '^#' "$SINGLE_INSTANCE_FILE" | grep -v '^$'
+	else
+		# Default single-instance apps
+		printf "firefox\nfirefox-esr\nchromium\nbrave\ncode\ncode-oss\nvscodium\n"
+	fi
 }
 
 # Check if app should launch only once
 is_single_instance_app() {
-    launch_cmd="$1"
-    single_instance_apps="$2"
+	launch_cmd="$1"
+	single_instance_apps="$2"
 
-    # Extract base command - handle Flatpak and standard commands
-    if echo "$launch_cmd" | grep -q "^flatpak run"; then
-        # Flatpak: "flatpak run com.spotify.Client" → extract "spotify" (penultimate segment)
-        base_cmd=$(echo "$launch_cmd" | awk '{print $NF}' | awk -F'.' '{
+	# Extract base command - handle Flatpak and standard commands
+	if echo "$launch_cmd" | grep -q "^flatpak run"; then
+		# Flatpak: "flatpak run com.spotify.Client" → extract "spotify" (penultimate segment)
+		base_cmd=$(echo "$launch_cmd" | awk '{print $NF}' | awk -F'.' '{
             # com.spotify.Client → spotify
             if (NF > 1) print $(NF-1)
             else print $NF
         }' | tr '[:upper:]' '[:lower:]')
-    else
-        # Standard: "ghostty --arg value" → extract "ghostty" (first word only)
-        base_cmd=$(echo "$launch_cmd" | awk '{print $1}' | xargs basename | tr '[:upper:]' '[:lower:]')
-    fi
+	else
+		# Standard: "ghostty --arg value" → extract "ghostty" (first word only)
+		base_cmd=$(echo "$launch_cmd" | awk '{print $1}' | xargs basename | tr '[:upper:]' '[:lower:]')
+	fi
 
-    # Check if in single-instance list (case-insensitive)
-    echo "$single_instance_apps" | grep -qi "^${base_cmd}$"
+	# Check if in single-instance list (case-insensitive)
+	echo "$single_instance_apps" | grep -qi "^${base_cmd}$"
 }
 
 # Validate workspace id, fallback to current workspace
 validate_workspace() {
-    workspace_id="$1"
-    # Hyprland creates workspaces on-demand via [workspace N silent]
-    # Only reject genuinely invalid IDs (empty, non-numeric, <= 0)
-    if echo "$workspace_id" | grep -qE '^[0-9]+$' && [ "$workspace_id" -gt 0 ]; then
-        log_debug "session-restore: using saved workspace=$workspace_id"
-        echo "$workspace_id"
-    else
-        local current
-        current=$(hyprctl activeworkspace -j 2>/dev/null | jaq -r '.id' || echo "1")
-        log_debug "session-restore: invalid workspace id='$workspace_id', falling back to current=$current"
-        echo "$current"
-    fi
+	workspace_id="$1"
+	# Hyprland creates workspaces on-demand via [workspace N silent]
+	# Only reject genuinely invalid IDs (empty, non-numeric, <= 0)
+	if echo "$workspace_id" | grep -qE '^[0-9]+$' && [ "$workspace_id" -gt 0 ]; then
+		log_debug "session-restore: using saved workspace=$workspace_id"
+		echo "$workspace_id"
+	else
+		local current
+		current=$(hyprctl activeworkspace -j 2>/dev/null | jaq -r '.id' || echo "1")
+		log_debug "session-restore: invalid workspace id='$workspace_id', falling back to current=$current"
+		echo "$current"
+	fi
 }
 
 # Dispatch one exec with the caller's $rules table. The command goes in a Lua
 # long-bracket string, so a quote or backslash inside it needs no escaping.
 dispatch_exec() {
-    log_debug "session-restore: dispatch $rules $1"
-    hyprctl dispatch "hl.dsp.exec_cmd([[$1]], $rules)" >/dev/null 2>&1
+	log_debug "session-restore: dispatch $rules $1"
+	hyprctl dispatch "hl.dsp.exec_cmd([[$1]], $rules)" >/dev/null 2>&1
 }
 
 # Launch application with proper command
 launch_app() {
-    class="$1"
-    launch_cmd="$2"
-    workspace_id="$3"
-    cwd="$4"
-    monitor_name="${5:-}"
-    log_debug "session-restore: launching class=$class workspace=$workspace_id monitor=$monitor_name"
+	class="$1"
+	launch_cmd="$2"
+	workspace_id="$3"
+	cwd="$4"
+	monitor_name="${5:-}"
+	log_debug "session-restore: launching class=$class workspace=$workspace_id monitor=$monitor_name"
 
-    # CWD validation - fallback to HOME if directory doesn't exist
-    if [ -n "$cwd" ] && [ ! -d "$cwd" ]; then
-        log_debug "session-restore: CWD $cwd not found, using HOME"
-        cwd="$HOME"
-    fi
+	# CWD validation - fallback to HOME if directory doesn't exist
+	if [ -n "$cwd" ] && [ ! -d "$cwd" ]; then
+		log_debug "session-restore: CWD $cwd not found, using HOME"
+		cwd="$HOME"
+	fi
 
-    # Build dispatch rules: always include workspace; add monitor if known.
-    # Under the Lua config provider these are a TABLE keyed by window-rule
-    # effect name, not a "[...]" prefix string. "N silent" is accepted verbatim
-    # as the workspace value (verified: the window lands on N and the active
-    # workspace does not change).
-    if [ -n "$monitor_name" ]; then
-        rules="{ monitor = \"$monitor_name\", workspace = \"$workspace_id silent\" }"
-    else
-        rules="{ workspace = \"$workspace_id silent\" }"
-    fi
+	# Build dispatch rules: always include workspace; add monitor if known.
+	# Under the Lua config provider these are a TABLE keyed by window-rule
+	# effect name, not a "[...]" prefix string. "N silent" is accepted verbatim
+	# as the workspace value (verified: the window lands on N and the active
+	# workspace does not change).
+	if [ -n "$monitor_name" ]; then
+		rules="{ monitor = \"$monitor_name\", workspace = \"$workspace_id silent\" }"
+	else
+		rules="{ workspace = \"$workspace_id silent\" }"
+	fi
 
-    # Ghostty opens on a workspace no monitor shows, so the compositor never answers its
-    # frame feedback. Stock egl-wayland2 blocks on that, the GTK main thread stops answering
-    # xdg_wm_base pings, and Hyprland raises the "Application Not Responding" dialog. Run it on
-    # the patched (bounded-wait) library. The helper always execs, so a missing build degrades.
-    case "$class" in
-        "com.mitchellh.ghostty"|"ghostty")
-            launch_cmd="$HOME/.local/lib/scripts/desktop/egl-wayland2-patched ghostty-restore $launch_cmd"
-            ;;
-    esac
+	# Ghostty opens on a workspace no monitor shows, so the compositor never answers its
+	# frame feedback. Stock egl-wayland2 blocks on that, the GTK main thread stops answering
+	# xdg_wm_base pings, and Hyprland raises the "Application Not Responding" dialog. Run it on
+	# the patched (bounded-wait) library. The helper always execs, so a missing build degrades.
+	case "$class" in
+	"com.mitchellh.ghostty" | "ghostty")
+		launch_cmd="$HOME/.local/lib/scripts/desktop/egl-wayland2-patched ghostty-restore $launch_cmd"
+		;;
+	esac
 
-    # For terminal apps with CWD, append --working-directory if supported
-    if [ -n "$cwd" ]; then
-        case "$class" in
-            "com.mitchellh.ghostty"|"ghostty")
-                dispatch_exec "$launch_cmd --working-directory='$cwd'"
-                return 0
-                ;;
-            "kitty")
-                dispatch_exec "$launch_cmd --directory='$cwd'"
-                return 0
-                ;;
-            "alacritty")
-                dispatch_exec "$launch_cmd --working-directory '$cwd'"
-                return 0
-                ;;
-        esac
-    fi
+	# For terminal apps with CWD, append --working-directory if supported
+	if [ -n "$cwd" ]; then
+		case "$class" in
+		"com.mitchellh.ghostty" | "ghostty")
+			dispatch_exec "$launch_cmd --working-directory='$cwd'"
+			return 0
+			;;
+		"kitty")
+			dispatch_exec "$launch_cmd --directory='$cwd'"
+			return 0
+			;;
+		"alacritty")
+			dispatch_exec "$launch_cmd --working-directory '$cwd'"
+			return 0
+			;;
+		esac
+	fi
 
-    # Standard app launch
-    dispatch_exec "$launch_cmd"
-    return 0
+	# Standard app launch
+	dispatch_exec "$launch_cmd"
+	return 0
 }
 
 # Post-restore: fix workspace placement for apps that ignore dispatch rules.
 # Handles all classes (including single-window apps like Spotify).
 # Uses title-based matching so Code windows land on the correct workspace.
 post_restore_workspace_fix() {
-    local session_data="$1"
-    local preseed="${2:-}"
-    local current_clients temp_matched temp_plan
+	local session_data="$1"
+	local preseed="${2:-}"
+	local current_clients temp_matched temp_plan
 
-    current_clients=$(hyprctl clients -j 2>/dev/null || echo "[]")
-    temp_matched=$(mktemp)
-    temp_plan=$(mktemp)
+	current_clients=$(hyprctl clients -j 2>/dev/null || echo "[]")
+	temp_matched=$(mktemp)
+	temp_plan=$(mktemp)
 
-    # Pre-seed with addresses already placed by the socket2 correlation pass so the
-    # heuristic neither reassigns those slots nor moves correctly-placed windows.
-    if [ -n "$preseed" ] && [ -f "$preseed" ]; then
-        cp "$preseed" "$temp_matched"
-    fi
+	# Pre-seed with addresses already placed by the socket2 correlation pass so the
+	# heuristic neither reassigns those slots nor moves correctly-placed windows.
+	if [ -n "$preseed" ] && [ -f "$preseed" ]; then
+		cp "$preseed" "$temp_matched"
+	fi
 
-    # Process every class present in the saved session
-    echo "$session_data" | jaq -r '[.clients[].class] | unique | .[]' | while read -r class; do
+	# Process every class present in the saved session
+	echo "$session_data" | jaq -r '[.clients[].class] | unique | .[]' | while read -r class; do
 
-        # Iterate saved windows for this class, lowest workspace first
-        echo "$session_data" | jaq -r --arg c "$class" '
+		# Iterate saved windows for this class, lowest workspace first
+		echo "$session_data" | jaq -r --arg c "$class" '
             [.clients[] | select(.class == $c)] |
             sort_by(.workspace.id) |
             .[] |
             "\(.workspace.id)|\(.monitor // "")|\(.title // "")"
         ' | while IFS='|' read -r saved_ws saved_monitor saved_title; do
 
-            addr=""
+			addr=""
 
-            # 1. Exact title match among unmatched current windows
-            if [ -n "$saved_title" ]; then
-                addr=$(echo "$current_clients" | jaq -r \
-                    --arg c "$class" --arg t "$saved_title" '
+			# 1. Exact title match among unmatched current windows
+			if [ -n "$saved_title" ]; then
+				addr=$(echo "$current_clients" | jaq -r \
+					--arg c "$class" --arg t "$saved_title" '
                     [.[] | select(.class == $c and .title == $t) | .address] | .[0] // empty
                 ')
-                if [ -n "$addr" ] && grep -qxF "$addr" "$temp_matched" 2>/dev/null; then
-                    addr=""
-                fi
-            fi
+				if [ -n "$addr" ] && grep -qxF "$addr" "$temp_matched" 2>/dev/null; then
+					addr=""
+				fi
+			fi
 
-            # 1b. Fuzzy title match: saved title is a substring of current title.
-            #     Handles apps that prepend context to titles (e.g. code-oss adds
-            #     "Welcome - " prefix: saved "chezmoi - Code - OSS" matches current
-            #     "Welcome - chezmoi - Code - OSS"). Applied before workspace match
-            #     so that self-restoring single-instance apps (code-oss) get their
-            #     windows assigned to the correct workspace instead of whichever
-            #     window happens to land first on ws=11.
-            if [ -z "$addr" ] && [ -n "$saved_title" ]; then
-                addr=$(echo "$current_clients" | jaq -r \
-                    --arg c "$class" --arg t "$saved_title" '
+			# 1b. Fuzzy title match: saved title is a substring of current title.
+			#     Handles apps that prepend context to titles (e.g. code-oss adds
+			#     "Welcome - " prefix: saved "chezmoi - Code - OSS" matches current
+			#     "Welcome - chezmoi - Code - OSS"). Applied before workspace match
+			#     so that self-restoring single-instance apps (code-oss) get their
+			#     windows assigned to the correct workspace instead of whichever
+			#     window happens to land first on ws=11.
+			if [ -z "$addr" ] && [ -n "$saved_title" ]; then
+				addr=$(echo "$current_clients" | jaq -r \
+					--arg c "$class" --arg t "$saved_title" '
                     [.[] | select(.class == $c and (.title | contains($t))) | .address] | .[0] // empty
                 ')
-                if [ -n "$addr" ] && grep -qxF "$addr" "$temp_matched" 2>/dev/null; then
-                    addr=""
-                fi
-                [ -n "$addr" ] && log_debug "session-restore: post-fix matched $class by fuzzy title addr=$addr"
-            fi
+				if [ -n "$addr" ] && grep -qxF "$addr" "$temp_matched" 2>/dev/null; then
+					addr=""
+				fi
+				[ -n "$addr" ] && log_debug "session-restore: post-fix matched $class by fuzzy title addr=$addr"
+			fi
 
-            # 2. Workspace-based match: find unmatched window of this class already on the
-            #    target workspace. Correct for apps whose windows land on the right workspace
-            #    via Hyprland dispatch (e.g. Ghostty) but whose title differs from the saved
-            #    session (new shell session → different prompt/CWD in title).
-            if [ -z "$addr" ]; then
-                candidate=$(echo "$current_clients" | jaq -r \
-                    --arg c "$class" --arg ws "$saved_ws" '
+			# 2. Workspace-based match: find unmatched window of this class already on the
+			#    target workspace. Correct for apps whose windows land on the right workspace
+			#    via Hyprland dispatch (e.g. Ghostty) but whose title differs from the saved
+			#    session (new shell session → different prompt/CWD in title).
+			if [ -z "$addr" ]; then
+				candidate=$(echo "$current_clients" | jaq -r \
+					--arg c "$class" --arg ws "$saved_ws" '
                     [.[] | select(.class == $c and (.workspace.id | tostring) == $ws) | .address] | .[0] // empty
                 ')
-                if [ -n "$candidate" ] && ! grep -qxF "$candidate" "$temp_matched" 2>/dev/null; then
-                    addr="$candidate"
-                    log_debug "session-restore: post-fix matched $class by workspace (ws=$saved_ws) addr=$addr"
-                fi
-            fi
+				if [ -n "$candidate" ] && ! grep -qxF "$candidate" "$temp_matched" 2>/dev/null; then
+					addr="$candidate"
+					log_debug "session-restore: post-fix matched $class by workspace (ws=$saved_ws) addr=$addr"
+				fi
+			fi
 
-            # 3. Last resort: first unmatched window of this class in hyprctl output order.
-            #    Used for apps that land on the wrong workspace (e.g. Electron apps all pile
-            #    on ws=11). Order is non-deterministic, but no better option is available.
-            if [ -z "$addr" ]; then
-                addr=$(echo "$current_clients" | jaq -r \
-                    --arg c "$class" '
+			# 3. Last resort: first unmatched window of this class in hyprctl output order.
+			#    Used for apps that land on the wrong workspace (e.g. Electron apps all pile
+			#    on ws=11). Order is non-deterministic, but no better option is available.
+			if [ -z "$addr" ]; then
+				addr=$(echo "$current_clients" | jaq -r \
+					--arg c "$class" '
                     [.[] | select(.class == $c) | .address] | .[]
                 ' | while read -r candidate; do
-                    [ -n "$candidate" ] || continue
-                    if ! grep -qxF "$candidate" "$temp_matched" 2>/dev/null; then
-                        echo "$candidate"
-                        break
-                    fi
-                done)
-            fi
+						[ -n "$candidate" ] || continue
+						if ! grep -qxF "$candidate" "$temp_matched" 2>/dev/null; then
+							echo "$candidate"
+							break
+						fi
+					done)
+			fi
 
-            if [ -n "$addr" ]; then
-                current_ws_now=$(echo "$current_clients" | jaq -r --arg a "$addr" \
-                    '.[] | select(.address == $a) | .workspace.id | tostring' 2>/dev/null || echo "?")
-                current_title=$(echo "$current_clients" | jaq -r --arg a "$addr" \
-                    '.[] | select(.address == $a) | .title[0:40]' 2>/dev/null || echo "?")
-                echo "$addr" >> "$temp_matched"
-                echo "$addr|$saved_ws|$saved_monitor|$class" >> "$temp_plan"
-                log_debug "session-restore: post-fix plan: class=$class addr=$addr saved_title='$saved_title' current_title='$current_title' current_ws=$current_ws_now → target_ws=$saved_ws monitor=$saved_monitor"
-            else
-                log_debug "session-restore: post-fix NO MATCH class=$class saved_ws=$saved_ws saved_title='$saved_title' (window not found)"
-            fi
-        done
-    done
+			if [ -n "$addr" ]; then
+				current_ws_now=$(echo "$current_clients" | jaq -r --arg a "$addr" \
+					'.[] | select(.address == $a) | .workspace.id | tostring' 2>/dev/null || echo "?")
+				current_title=$(echo "$current_clients" | jaq -r --arg a "$addr" \
+					'.[] | select(.address == $a) | .title[0:40]' 2>/dev/null || echo "?")
+				echo "$addr" >>"$temp_matched"
+				echo "$addr|$saved_ws|$saved_monitor|$class" >>"$temp_plan"
+				log_debug "session-restore: post-fix plan: class=$class addr=$addr saved_title='$saved_title' current_title='$current_title' current_ws=$current_ws_now → target_ws=$saved_ws monitor=$saved_monitor"
+			else
+				log_debug "session-restore: post-fix NO MATCH class=$class saved_ws=$saved_ws saved_title='$saved_title' (window not found)"
+			fi
+		done
+	done
 
-    log_debug "session-restore: post-fix starting window+workspace moves ts=$(date +%H:%M:%S.%3N 2>/dev/null || date +%H:%M:%S)"
+	log_debug "session-restore: post-fix starting window+workspace moves ts=$(date +%H:%M:%S.%3N 2>/dev/null || date +%H:%M:%S)"
 
-    # Execute moves — skip windows already on the correct workspace
-    while IFS='|' read -r addr ws _monitor window_class; do
-        current_ws=$(echo "$current_clients" | jaq -r --arg a "$addr" \
-            '.[] | select(.address == $a) | .workspace.id | tostring')
-        if [ "$current_ws" != "$ws" ]; then
-            hyprctl dispatch "hl.dsp.window.move({ workspace = \"$ws\", follow = false, window = \"address:$addr\" })" >/dev/null 2>&1
-            log_debug "session-restore: post-fix MOVED class=$window_class addr=$addr ws=$current_ws→$ws"
-        else
-            log_debug "session-restore: post-fix OK class=$window_class addr=$addr ws=$ws (no move needed)"
-        fi
-    done < "$temp_plan"
+	# Execute moves — skip windows already on the correct workspace
+	while IFS='|' read -r addr ws _monitor window_class; do
+		current_ws=$(echo "$current_clients" | jaq -r --arg a "$addr" \
+			'.[] | select(.address == $a) | .workspace.id | tostring')
+		if [ "$current_ws" != "$ws" ]; then
+			hyprctl dispatch "hl.dsp.window.move({ workspace = \"$ws\", follow = false, window = \"address:$addr\" })" >/dev/null 2>&1
+			log_debug "session-restore: post-fix MOVED class=$window_class addr=$addr ws=$current_ws→$ws"
+		else
+			log_debug "session-restore: post-fix OK class=$window_class addr=$addr ws=$ws (no move needed)"
+		fi
+	done <"$temp_plan"
 
-    log_debug "session-restore: post-fix starting monitor assignments ts=$(date +%H:%M:%S.%3N 2>/dev/null || date +%H:%M:%S)"
+	log_debug "session-restore: post-fix starting monitor assignments ts=$(date +%H:%M:%S.%3N 2>/dev/null || date +%H:%M:%S)"
 
-    # Fix workspace-to-monitor assignments (handles apps that ignore dispatch monitor rules)
-    workspaces_json=$(hyprctl workspaces -j 2>/dev/null || echo "[]")
-    cut -d'|' -f2,3 "$temp_plan" | sort -u | while IFS='|' read -r ws monitor_name; do
-        [ -n "$monitor_name" ] || continue
-        current_monitor=$(echo "$workspaces_json" | jaq -r --arg ws "$ws" \
-            '.[] | select(.id == ($ws | tonumber)) | .monitor // "unknown"' 2>/dev/null || echo "unknown")
-        ws_classes=$(echo "$current_clients" | jaq -r --arg ws "$ws" \
-            '[.[] | select(.workspace.id | tostring == $ws) | .class] | unique | join(",")' \
-            2>/dev/null || echo "?")
-        if [ "$current_monitor" != "$monitor_name" ]; then
-            hyprctl dispatch "hl.dsp.workspace.move({ workspace = \"$ws\", monitor = \"$monitor_name\" })" >/dev/null 2>&1
-            log_debug "session-restore: post-fix MOVED ws=$ws classes=[$ws_classes] monitor=$current_monitor→$monitor_name"
-        else
-            log_debug "session-restore: post-fix OK ws=$ws classes=[$ws_classes] monitor=$monitor_name (no move needed)"
-        fi
-    done
+	# Fix workspace-to-monitor assignments (handles apps that ignore dispatch monitor rules)
+	workspaces_json=$(hyprctl workspaces -j 2>/dev/null || echo "[]")
+	cut -d'|' -f2,3 "$temp_plan" | sort -u | while IFS='|' read -r ws monitor_name; do
+		[ -n "$monitor_name" ] || continue
+		current_monitor=$(echo "$workspaces_json" | jaq -r --arg ws "$ws" \
+			'.[] | select(.id == ($ws | tonumber)) | .monitor // "unknown"' 2>/dev/null || echo "unknown")
+		ws_classes=$(echo "$current_clients" | jaq -r --arg ws "$ws" \
+			'[.[] | select(.workspace.id | tostring == $ws) | .class] | unique | join(",")' \
+			2>/dev/null || echo "?")
+		if [ "$current_monitor" != "$monitor_name" ]; then
+			hyprctl dispatch "hl.dsp.workspace.move({ workspace = \"$ws\", monitor = \"$monitor_name\" })" >/dev/null 2>&1
+			log_debug "session-restore: post-fix MOVED ws=$ws classes=[$ws_classes] monitor=$current_monitor→$monitor_name"
+		else
+			log_debug "session-restore: post-fix OK ws=$ws classes=[$ws_classes] monitor=$monitor_name (no move needed)"
+		fi
+	done
 
-    log_debug "session-restore: post-fix complete ts=$(date +%H:%M:%S.%3N 2>/dev/null || date +%H:%M:%S)"
-    rm -f "$temp_matched" "$temp_plan"
+	log_debug "session-restore: post-fix complete ts=$(date +%H:%M:%S.%3N 2>/dev/null || date +%H:%M:%S)"
+	rm -f "$temp_matched" "$temp_plan"
 
-    # Final state snapshot after all moves
-    log_debug "session-restore: final window state (sorted by ws):"
-    hyprctl clients -j 2>/dev/null | jaq -r \
-        'sort_by(.workspace.id) | .[] |
+	# Final state snapshot after all moves
+	log_debug "session-restore: final window state (sorted by ws):"
+	hyprctl clients -j 2>/dev/null | jaq -r \
+		'sort_by(.workspace.id) | .[] |
         "  class=\(.class) addr=\(.address) ws=\(.workspace.id) monitor=\(.monitor // "?") title=\"\(.title[0:50] // "")\""' \
-        2>/dev/null | while IFS= read -r line; do
-        log_debug "session-restore:$line"
-    done
+		2>/dev/null | while IFS= read -r line; do
+			log_debug "session-restore:$line"
+		done
 }
 
 # Pick the next unmatched pending slot for a class. Prefers an exact initialTitle
 # match; otherwise the first unmatched slot of that class (workspace-ordered).
 # Echoes: idx<TAB>targetWs<TAB>targetMonitor  (empty if none available).
 pick_pending() {
-    _class="$1"
-    _title="$2"
-    _matched_list=$(tr '\n' ' ' < "$matched_idx_file" 2>/dev/null)
-    awk -F'\t' -v c="$_class" -v t="$_title" -v matched=" $_matched_list " '
+	_class="$1"
+	_title="$2"
+	_matched_list=$(tr '\n' ' ' <"$matched_idx_file" 2>/dev/null)
+	awk -F'\t' -v c="$_class" -v t="$_title" -v matched=" $_matched_list " '
         {
             idx=$1; cls=$2; ws=$3; mon=$4; it=$5
             if (cls != c) next
@@ -394,273 +394,276 @@ pick_pending() {
 #   openwindow>>ADDRESS,WORKSPACENAME,CLASS,TITLE   (ADDRESS lacks the 0x prefix;
 #   TITLE may contain commas, so it absorbs everything after the 3rd comma).
 correlate() {
-    _line="$1"
-    _data=${_line#openwindow>>}
-    _addr=${_data%%,*}; _rest=${_data#*,}
-    _ws=${_rest%%,*}; _rest=${_rest#*,}
-    _eclass=${_rest%%,*}; _etitle=${_rest#*,}
-    _faddr="0x$_addr"
+	_line="$1"
+	_data=${_line#openwindow>>}
+	_addr=${_data%%,*}
+	_rest=${_data#*,}
+	_ws=${_rest%%,*}
+	_rest=${_rest#*,}
+	_eclass=${_rest%%,*}
+	_etitle=${_rest#*,}
+	_faddr="0x$_addr"
 
-    # Skip addresses we've already placed.
-    grep -qxF "$_faddr" "$matched_addr_file" 2>/dev/null && return
+	# Skip addresses we've already placed.
+	grep -qxF "$_faddr" "$matched_addr_file" 2>/dev/null && return
 
-    _pick=$(pick_pending "$_eclass" "$_etitle")
-    if [ -z "$_pick" ]; then
-        log_debug "session-restore: socket2 no pending slot for class=$_eclass title=\"$_etitle\" addr=$_faddr"
-        return
-    fi
+	_pick=$(pick_pending "$_eclass" "$_etitle")
+	if [ -z "$_pick" ]; then
+		log_debug "session-restore: socket2 no pending slot for class=$_eclass title=\"$_etitle\" addr=$_faddr"
+		return
+	fi
 
-    _idx=$(printf '%s' "$_pick" | cut -f1)
-    _tws=$(printf '%s' "$_pick" | cut -f2)
-    _tmon=$(printf '%s' "$_pick" | cut -f3)
+	_idx=$(printf '%s' "$_pick" | cut -f1)
+	_tws=$(printf '%s' "$_pick" | cut -f2)
+	_tmon=$(printf '%s' "$_pick" | cut -f3)
 
-    echo "$_idx" >> "$matched_idx_file"
-    echo "$_faddr" >> "$matched_addr_file"
+	echo "$_idx" >>"$matched_idx_file"
+	echo "$_faddr" >>"$matched_addr_file"
 
-    if [ "$_ws" != "$_tws" ]; then
-        hyprctl dispatch "hl.dsp.window.move({ workspace = \"$_tws\", follow = false, window = \"address:$_faddr\" })" >/dev/null 2>&1
-    fi
-    if [ -n "$_tmon" ]; then
-        hyprctl dispatch "hl.dsp.workspace.move({ workspace = \"$_tws\", monitor = \"$_tmon\" })" >/dev/null 2>&1
-    fi
-    log_debug "session-restore: socket2 placed class=$_eclass addr=$_faddr title=\"$_etitle\" ws=$_ws→$_tws monitor=$_tmon"
+	if [ "$_ws" != "$_tws" ]; then
+		hyprctl dispatch "hl.dsp.window.move({ workspace = \"$_tws\", follow = false, window = \"address:$_faddr\" })" >/dev/null 2>&1
+	fi
+	if [ -n "$_tmon" ]; then
+		hyprctl dispatch "hl.dsp.workspace.move({ workspace = \"$_tws\", monitor = \"$_tmon\" })" >/dev/null 2>&1
+	fi
+	log_debug "session-restore: socket2 placed class=$_eclass addr=$_faddr title=\"$_etitle\" ws=$_ws→$_tws monitor=$_tmon"
 }
 
 # Main restore logic
 restore_session() {
-    timeout 1 notify-send "Session Manager" "Restoring session from slot: $SLOT\n(${SETTLE_DELAY}s settle time)" -t 2000 2>/dev/null || true
-    log_info "session-restore: started slot=$SLOT settle=${SETTLE_DELAY}s"
+	timeout 1 notify-send "Session Manager" "Restoring session from slot: $SLOT\n(${SETTLE_DELAY}s settle time)" -t 2000 2>/dev/null || true
+	log_info "session-restore: started slot=$SLOT settle=${SETTLE_DELAY}s"
 
-    # Read enrichment file
-    session_data=$(cat "$enrichment_file")
+	# Read enrichment file
+	session_data=$(cat "$enrichment_file")
 
-    # Log session file summary
-    session_ts=$(echo "$session_data" | jaq -r '.metadata.timestamp // "unknown"')
-    session_total=$(echo "$session_data" | jaq '.clients | length')
-    log_debug "session-restore: session file=$enrichment_file saved_at=$session_ts entries=$session_total"
-    log_debug "session-restore: saved entries:"
-    echo "$session_data" | jaq -r '.clients[] |
+	# Log session file summary
+	session_ts=$(echo "$session_data" | jaq -r '.metadata.timestamp // "unknown"')
+	session_total=$(echo "$session_data" | jaq '.clients | length')
+	log_debug "session-restore: session file=$enrichment_file saved_at=$session_ts entries=$session_total"
+	log_debug "session-restore: saved entries:"
+	echo "$session_data" | jaq -r '.clients[] |
         "  class=\(.class) ws=\(.workspace.id) monitor=\(.monitor // "?") launch=\(.launchCommand // "(none)") title=\"\(.title[0:40] // "")\""' \
-        2>/dev/null | while IFS= read -r line; do
-        log_debug "session-restore:$line"
-    done
-    skipped=$(echo "$session_data" | jaq '[.clients[] | select(.launchCommand == null)] | length')
-    [ "$skipped" -gt 0 ] && log_debug "session-restore: $skipped entries have no launchCommand (will be skipped)"
+		2>/dev/null | while IFS= read -r line; do
+			log_debug "session-restore:$line"
+		done
+	skipped=$(echo "$session_data" | jaq '[.clients[] | select(.launchCommand == null)] | length')
+	[ "$skipped" -gt 0 ] && log_debug "session-restore: $skipped entries have no launchCommand (will be skipped)"
 
-    # Load single-instance app list
-    single_instance_apps=$(load_single_instance_apps)
+	# Load single-instance app list
+	single_instance_apps=$(load_single_instance_apps)
 
-    # Build launch list with smart grouping
-    temp_apps=$(mktemp)
-    temp_seen=$(mktemp)
+	# Build launch list with smart grouping
+	temp_apps=$(mktemp)
+	temp_seen=$(mktemp)
 
-    # Event-driven placement state (socket2 correlation)
-    pending_file=$(mktemp)        # expected windows: idx<TAB>class<TAB>ws<TAB>monitor<TAB>initialTitle
-    matched_idx_file=$(mktemp)    # pending indices already satisfied
-    matched_addr_file=$(mktemp)   # window addresses already placed (0x-prefixed)
-    event_file=$(mktemp)          # raw socket2 event stream
+	# Event-driven placement state (socket2 correlation)
+	pending_file=$(mktemp)      # expected windows: idx<TAB>class<TAB>ws<TAB>monitor<TAB>initialTitle
+	matched_idx_file=$(mktemp)  # pending indices already satisfied
+	matched_addr_file=$(mktemp) # window addresses already placed (0x-prefixed)
+	event_file=$(mktemp)        # raw socket2 event stream
 
-    # Start a Hyprland socket2 reader BEFORE launching so we can place each window as
-    # it opens, in the real order windows appear (deterministic), instead of relying
-    # on the post-hoc heuristic. nc -U is provided by openbsd-netcat. If the socket or
-    # nc is unavailable we fall back to post_restore_workspace_fix() — no regression.
-    reader_pid=""
-    socket2="${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE}/.socket2.sock"
-    if [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && [ -S "$socket2" ] && command -v nc >/dev/null 2>&1; then
-        nc -U "$socket2" >> "$event_file" 2>/dev/null &
-        reader_pid=$!
-        log_debug "session-restore: socket2 reader started pid=$reader_pid sock=$socket2"
-    else
-        log_debug "session-restore: socket2 unavailable (sock=$socket2) — using post-fix fallback only"
-    fi
+	# Start a Hyprland socket2 reader BEFORE launching so we can place each window as
+	# it opens, in the real order windows appear (deterministic), instead of relying
+	# on the post-hoc heuristic. nc -U is provided by openbsd-netcat. If the socket or
+	# nc is unavailable we fall back to post_restore_workspace_fix() — no regression.
+	reader_pid=""
+	socket2="${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE}/.socket2.sock"
+	if [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && [ -S "$socket2" ] && command -v nc >/dev/null 2>&1; then
+		nc -U "$socket2" >>"$event_file" 2>/dev/null &
+		reader_pid=$!
+		log_debug "session-restore: socket2 reader started pid=$reader_pid sock=$socket2"
+	else
+		log_debug "session-restore: socket2 unavailable (sock=$socket2) — using post-fix fallback only"
+	fi
 
-    trap 'rm -f "$temp_apps" "$temp_seen" "$pending_file" "$matched_idx_file" "$matched_addr_file" "$event_file"; [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null' EXIT
+	trap 'rm -f "$temp_apps" "$temp_seen" "$pending_file" "$matched_idx_file" "$matched_addr_file" "$event_file"; [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null' EXIT
 
-    # Build the pending-window map: every window we expect to reappear (NOT deduped —
-    # a single-instance app that self-restores several windows occupies several slots),
-    # ordered by class then workspace so FIFO fallback matching is deterministic.
-    echo "$session_data" | jaq -r '
+	# Build the pending-window map: every window we expect to reappear (NOT deduped —
+	# a single-instance app that self-restores several windows occupies several slots),
+	# ordered by class then workspace so FIFO fallback matching is deterministic.
+	echo "$session_data" | jaq -r '
         [.clients[] | select(.launchCommand != null)] |
         sort_by(.class, .workspace.id) |
         to_entries[] |
         [(.key | tostring), .value.class, (.value.workspace.id | tostring), (.value.monitor // ""), (.value.initialTitle // .value.title // "")] |
         join("\t")
-    ' > "$pending_file"
-    log_debug "session-restore: pending windows=$(wc -l < "$pending_file")"
+    ' >"$pending_file"
+	log_debug "session-restore: pending windows=$(wc -l <"$pending_file")"
 
-    echo "$session_data" | jaq -r '
+	echo "$session_data" | jaq -r '
         [.clients[] | select(.launchCommand != null)] |
         sort_by(.workspace.id) |
         .[] |
         "\(.launchCommand)|\(.workspace.id)|\(.cwd // "")|\(.monitor // "")"
     ' | while IFS='|' read -r launch_cmd workspace_id cwd monitor_name; do
-        # Derive class for logging
-        if echo "$launch_cmd" | grep -q "^flatpak run"; then
-            _log_class=$(echo "$launch_cmd" | awk '{print $NF}' | awk -F'.' '{print $NF}' | tr '[:upper:]' '[:lower:]')
-        else
-            _log_class=$(echo "$launch_cmd" | awk '{print $1}' | xargs basename)
-        fi
-        # Check if single-instance app
-        if is_single_instance_app "$launch_cmd" "$single_instance_apps"; then
-            # Single-instance: Check if already added
-            if ! grep -q "^${launch_cmd}|" "$temp_seen"; then
-                log_debug "session-restore: queued single-instance class=$_log_class ws=$workspace_id monitor=${monitor_name:-(none)} cmd='$launch_cmd'"
-                echo "$launch_cmd|$workspace_id|$cwd|$monitor_name" >> "$temp_apps"
-                echo "$launch_cmd|" >> "$temp_seen"
-            else
-                log_debug "session-restore: skipped duplicate single-instance class=$_log_class ws=$workspace_id cmd='$launch_cmd'"
-            fi
-        else
-            log_debug "session-restore: queued multi-instance class=$_log_class ws=$workspace_id monitor=${monitor_name:-(none)} cmd='$launch_cmd'"
-            # Multi-instance: Add every occurrence
-            echo "$launch_cmd|$workspace_id|$cwd|$monitor_name" >> "$temp_apps"
-        fi
-    done
-    log_debug "session-restore: launch queue has $(wc -l < "$temp_apps" 2>/dev/null || echo "?") entries"
+		# Derive class for logging
+		if echo "$launch_cmd" | grep -q "^flatpak run"; then
+			_log_class=$(echo "$launch_cmd" | awk '{print $NF}' | awk -F'.' '{print $NF}' | tr '[:upper:]' '[:lower:]')
+		else
+			_log_class=$(echo "$launch_cmd" | awk '{print $1}' | xargs basename)
+		fi
+		# Check if single-instance app
+		if is_single_instance_app "$launch_cmd" "$single_instance_apps"; then
+			# Single-instance: Check if already added
+			if ! grep -q "^${launch_cmd}|" "$temp_seen"; then
+				log_debug "session-restore: queued single-instance class=$_log_class ws=$workspace_id monitor=${monitor_name:-(none)} cmd='$launch_cmd'"
+				echo "$launch_cmd|$workspace_id|$cwd|$monitor_name" >>"$temp_apps"
+				echo "$launch_cmd|" >>"$temp_seen"
+			else
+				log_debug "session-restore: skipped duplicate single-instance class=$_log_class ws=$workspace_id cmd='$launch_cmd'"
+			fi
+		else
+			log_debug "session-restore: queued multi-instance class=$_log_class ws=$workspace_id monitor=${monitor_name:-(none)} cmd='$launch_cmd'"
+			# Multi-instance: Add every occurrence
+			echo "$launch_cmd|$workspace_id|$cwd|$monitor_name" >>"$temp_apps"
+		fi
+	done
+	log_debug "session-restore: launch queue has $(wc -l <"$temp_apps" 2>/dev/null || echo "?") entries"
 
-    # Count windows before restore
-    initial_count=$(hyprctl clients -j 2>/dev/null | jaq '. | length' || echo "0")
-    log_debug "session-restore: initial windows=$initial_count"
-    expected_count=0
+	# Count windows before restore
+	initial_count=$(hyprctl clients -j 2>/dev/null | jaq '. | length' || echo "0")
+	log_debug "session-restore: initial windows=$initial_count"
+	expected_count=0
 
-    # Launch each app
-    while IFS='|' read -r launch_cmd workspace_id cwd monitor_name; do
-        expected_count=$((expected_count + 1))
+	# Launch each app
+	while IFS='|' read -r launch_cmd workspace_id cwd monitor_name; do
+		expected_count=$((expected_count + 1))
 
-        # Validate workspace id
-        workspace_id=$(validate_workspace "$workspace_id")
+		# Validate workspace id
+		workspace_id=$(validate_workspace "$workspace_id")
 
-        # Derive class from launch command for CWD handling (use first word for standard commands)
-        # Derive class: handle Flatpak (last dot-segment) and standard commands
-        if echo "$launch_cmd" | grep -q "^flatpak run"; then
-            class=$(echo "$launch_cmd" | awk '{print $NF}' | awk -F'.' '{print $NF}' | tr '[:upper:]' '[:lower:]')
-        else
-            class=$(echo "$launch_cmd" | awk '{print $1}' | xargs basename)
-        fi
+		# Derive class from launch command for CWD handling (use first word for standard commands)
+		# Derive class: handle Flatpak (last dot-segment) and standard commands
+		if echo "$launch_cmd" | grep -q "^flatpak run"; then
+			class=$(echo "$launch_cmd" | awk '{print $NF}' | awk -F'.' '{print $NF}' | tr '[:upper:]' '[:lower:]')
+		else
+			class=$(echo "$launch_cmd" | awk '{print $1}' | xargs basename)
+		fi
 
-        # For terminals: capture pre-launch window count so we can wait for the
-        # window to appear before launching the next instance.  Launching multiple
-        # Ghostty (or any GTK terminal) instances in rapid succession causes D-Bus
-        # startup-notification conflicts. (The ANR dialog itself is the hidden-workspace EGL
-        # wait, handled in launch_app.) Match on the terminal's own class: a Firefox opening
-        # meanwhile must not end the wait.
-        case "$class" in
-            ghostty) wait_class="com.mitchellh.ghostty" ;;
-            *) wait_class="$class" ;;
-        esac
-        case "$class" in
-            ghostty|kitty|alacritty|foot|wezterm)
-                pre_launch_json=$(hyprctl clients -j 2>/dev/null || echo "[]")
-                pre_launch_addrs=$(echo "$pre_launch_json" | jaq '[.[].address]')
-                ;;
-        esac
+		# For terminals: capture pre-launch window count so we can wait for the
+		# window to appear before launching the next instance.  Launching multiple
+		# Ghostty (or any GTK terminal) instances in rapid succession causes D-Bus
+		# startup-notification conflicts. (The ANR dialog itself is the hidden-workspace EGL
+		# wait, handled in launch_app.) Match on the terminal's own class: a Firefox opening
+		# meanwhile must not end the wait.
+		case "$class" in
+		ghostty) wait_class="com.mitchellh.ghostty" ;;
+		*) wait_class="$class" ;;
+		esac
+		case "$class" in
+		ghostty | kitty | alacritty | foot | wezterm)
+			pre_launch_json=$(hyprctl clients -j 2>/dev/null || echo "[]")
+			pre_launch_addrs=$(echo "$pre_launch_json" | jaq '[.[].address]')
+			;;
+		esac
 
-        launch_app "$class" "$launch_cmd" "$workspace_id" "$cwd" "$monitor_name"
+		launch_app "$class" "$launch_cmd" "$workspace_id" "$cwd" "$monitor_name"
 
-        # After a terminal launch, wait until the new window is visible rather
-        # than sleeping a fixed delay.  This prevents GTK D-Bus startup conflicts
-        # when several terminal instances are restored at once.
-        case "$class" in
-            ghostty|kitty|alacritty|foot|wezterm)
-                elapsed=0
-                while [ "$elapsed" -lt 20 ]; do
-                    new_of_class=$(hyprctl clients -j 2>/dev/null | jaq -r \
-                        --argjson prev "$pre_launch_addrs" --arg c "$wait_class" \
-                        '[.[] | select(.class == $c and ([.address] | inside($prev) | not))] | length' \
-                        2>/dev/null || echo 0)
-                    [ "${new_of_class:-0}" -gt 0 ] && break
-                    sleep 0.3
-                    elapsed=$((elapsed + 1))
-                done
-                new_wins=$(hyprctl clients -j 2>/dev/null | jaq -r \
-                    --argjson prev "$pre_launch_addrs" \
-                    '[.[] | select([.address] | inside($prev) | not)] |
+		# After a terminal launch, wait until the new window is visible rather
+		# than sleeping a fixed delay.  This prevents GTK D-Bus startup conflicts
+		# when several terminal instances are restored at once.
+		case "$class" in
+		ghostty | kitty | alacritty | foot | wezterm)
+			elapsed=0
+			while [ "$elapsed" -lt 20 ]; do
+				new_of_class=$(hyprctl clients -j 2>/dev/null | jaq -r \
+					--argjson prev "$pre_launch_addrs" --arg c "$wait_class" \
+					'[.[] | select(.class == $c and ([.address] | inside($prev) | not))] | length' \
+					2>/dev/null || echo 0)
+				[ "${new_of_class:-0}" -gt 0 ] && break
+				sleep 0.3
+				elapsed=$((elapsed + 1))
+			done
+			new_wins=$(hyprctl clients -j 2>/dev/null | jaq -r \
+				--argjson prev "$pre_launch_addrs" \
+				'[.[] | select([.address] | inside($prev) | not)] |
                     if length == 0 then "none-detected"
                     else .[] | "addr=\(.address) class=\(.class) ws=\(.workspace.id) monitor=\(.monitor // "?")"
                     end' 2>/dev/null || echo "query-failed")
-                log_debug "session-restore: terminal appeared expected=class:$class/ws:$workspace_id actual: $new_wins (waited ${elapsed}x0.3s)"
-                ;;
-            *)
-                # Small delay to avoid overwhelming the compositor
-                sleep "$LAUNCH_DELAY"
-                ;;
-        esac
-    done < "$temp_apps"
+			log_debug "session-restore: terminal appeared expected=class:$class/ws:$workspace_id actual: $new_wins (waited ${elapsed}x0.3s)"
+			;;
+		*)
+			# Small delay to avoid overwhelming the compositor
+			sleep "$LAUNCH_DELAY"
+			;;
+		esac
+	done <"$temp_apps"
 
-    rm -f "$temp_apps" "$temp_seen"
+	rm -f "$temp_apps" "$temp_seen"
 
-    # Event-driven placement: drain socket2 openwindow events, placing each window on
-    # its saved workspace/monitor as it appears. Bounded so a failed launch can't hang
-    # restore. Anything still unmatched afterwards goes through the heuristic fallback.
-    if [ -n "$reader_pid" ]; then
-        corr_timeout="${DOTFILES_SESSION_CORR_TIMEOUT:-8}"
-        corr_iters=$((corr_timeout * 10 / 3))   # ~corr_timeout seconds in 0.3s steps
-        event_cursor=0
-        elapsed=0
-        pending_total=$(wc -l < "$pending_file" 2>/dev/null || echo 0)
-        log_debug "session-restore: socket2 correlation start pending=$pending_total timeout=${corr_timeout}s"
-        while [ "$elapsed" -lt "$corr_iters" ]; do
-            total=$(wc -l < "$event_file" 2>/dev/null || echo 0)
-            while [ "$event_cursor" -lt "$total" ]; do
-                event_cursor=$((event_cursor + 1))
-                line=$(sed -n "${event_cursor}p" "$event_file")
-                case "$line" in
-                    'openwindow>>'*) correlate "$line" ;;
-                esac
-            done
-            matched_total=$(wc -l < "$matched_idx_file" 2>/dev/null || echo 0)
-            [ "$matched_total" -ge "$pending_total" ] && break
-            sleep 0.3
-            elapsed=$((elapsed + 1))
-        done
-        matched_total=$(wc -l < "$matched_idx_file" 2>/dev/null || echo 0)
-        log_debug "session-restore: socket2 correlation done matched=$matched_total/$pending_total (waited ~$((elapsed * 3 / 10))s)"
-    else
-        # No event stream: original behaviour — wait a fixed settle period.
-        log_debug "session-restore: waiting ${SETTLE_DELAY}s for settle (no socket2)"
-        sleep "$SETTLE_DELAY"
-    fi
+	# Event-driven placement: drain socket2 openwindow events, placing each window on
+	# its saved workspace/monitor as it appears. Bounded so a failed launch can't hang
+	# restore. Anything still unmatched afterwards goes through the heuristic fallback.
+	if [ -n "$reader_pid" ]; then
+		corr_timeout="${DOTFILES_SESSION_CORR_TIMEOUT:-8}"
+		corr_iters=$((corr_timeout * 10 / 3)) # ~corr_timeout seconds in 0.3s steps
+		event_cursor=0
+		elapsed=0
+		pending_total=$(wc -l <"$pending_file" 2>/dev/null || echo 0)
+		log_debug "session-restore: socket2 correlation start pending=$pending_total timeout=${corr_timeout}s"
+		while [ "$elapsed" -lt "$corr_iters" ]; do
+			total=$(wc -l <"$event_file" 2>/dev/null || echo 0)
+			while [ "$event_cursor" -lt "$total" ]; do
+				event_cursor=$((event_cursor + 1))
+				line=$(sed -n "${event_cursor}p" "$event_file")
+				case "$line" in
+				'openwindow>>'*) correlate "$line" ;;
+				esac
+			done
+			matched_total=$(wc -l <"$matched_idx_file" 2>/dev/null || echo 0)
+			[ "$matched_total" -ge "$pending_total" ] && break
+			sleep 0.3
+			elapsed=$((elapsed + 1))
+		done
+		matched_total=$(wc -l <"$matched_idx_file" 2>/dev/null || echo 0)
+		log_debug "session-restore: socket2 correlation done matched=$matched_total/$pending_total (waited ~$((elapsed * 3 / 10))s)"
+	else
+		# No event stream: original behaviour — wait a fixed settle period.
+		log_debug "session-restore: waiting ${SETTLE_DELAY}s for settle (no socket2)"
+		sleep "$SETTLE_DELAY"
+	fi
 
-    # Snapshot all clients before fallback to see exact workspace placement
-    log_debug "session-restore: client snapshot before post-fix (sorted by ws):"
-    hyprctl clients -j 2>/dev/null | jaq -r \
-        'sort_by(.workspace.id) | .[] |
+	# Snapshot all clients before fallback to see exact workspace placement
+	log_debug "session-restore: client snapshot before post-fix (sorted by ws):"
+	hyprctl clients -j 2>/dev/null | jaq -r \
+		'sort_by(.workspace.id) | .[] |
         "  class=\(.class) addr=\(.address) ws=\(.workspace.id) monitor=\(.monitor // "?") title=\"\(.title[0:50] // "")\""' \
-        2>/dev/null | while IFS= read -r line; do
-        log_debug "session-restore:$line"
-    done
+		2>/dev/null | while IFS= read -r line; do
+			log_debug "session-restore:$line"
+		done
 
-    # Heuristic fallback for any window the event stream did not place (apps that
-    # ignore dispatch rules, or when socket2 was unavailable). Pre-seeded with the
-    # addresses already placed so it won't disturb correctly-placed windows. Skipped
-    # entirely when socket2 placed everything — the common case.
-    matched_total=$(wc -l < "$matched_idx_file" 2>/dev/null || echo 0)
-    pending_total=$(wc -l < "$pending_file" 2>/dev/null || echo 0)
-    if [ -z "$reader_pid" ] || [ "$matched_total" -lt "$pending_total" ]; then
-        log_debug "session-restore: running post-fix fallback (matched=$matched_total/$pending_total)"
-        post_restore_workspace_fix "$session_data" "$matched_addr_file"
-    else
-        log_debug "session-restore: all windows placed via socket2 — skipping post-fix"
-    fi
+	# Heuristic fallback for any window the event stream did not place (apps that
+	# ignore dispatch rules, or when socket2 was unavailable). Pre-seeded with the
+	# addresses already placed so it won't disturb correctly-placed windows. Skipped
+	# entirely when socket2 placed everything — the common case.
+	matched_total=$(wc -l <"$matched_idx_file" 2>/dev/null || echo 0)
+	pending_total=$(wc -l <"$pending_file" 2>/dev/null || echo 0)
+	if [ -z "$reader_pid" ] || [ "$matched_total" -lt "$pending_total" ]; then
+		log_debug "session-restore: running post-fix fallback (matched=$matched_total/$pending_total)"
+		post_restore_workspace_fix "$session_data" "$matched_addr_file"
+	else
+		log_debug "session-restore: all windows placed via socket2 — skipping post-fix"
+	fi
 
-    # Count windows after restore and calculate restored count
-    final_count=$(hyprctl clients -j 2>/dev/null | jaq '. | length' || echo "0")
-    restored_count=$((final_count - initial_count))
-    log_debug "session-restore: final windows=$final_count restored=$restored_count expected=$expected_count"
+	# Count windows after restore and calculate restored count
+	final_count=$(hyprctl clients -j 2>/dev/null | jaq '. | length' || echo "0")
+	restored_count=$((final_count - initial_count))
+	log_debug "session-restore: final windows=$final_count restored=$restored_count expected=$expected_count"
 
-    # Smart notification based on results
-    # restored_count may exceed expected_count when self-restoring apps (e.g. VS Code)
-    # open additional windows beyond the single launch we issued — that is still success.
-    if [ "$restored_count" -ge "$expected_count" ]; then
-        timeout 1 notify-send "Session Manager" "✅ Restored session from slot: $SLOT ($restored_count windows)" -t 3000 2>/dev/null || true
-        log_info "session-restore: completed restored=$restored_count expected=$expected_count"
-    elif [ "$restored_count" -gt 0 ]; then
-        timeout 1 notify-send "Session Manager" "⚠️ Partial restore: $restored_count/$expected_count windows\nSome apps may have failed" -u normal -t 5000 2>/dev/null || true
-        logger -t hypr-session "[WARN] session-restore: partial $restored_count/$expected_count"
-    else
-        timeout 1 notify-send "Session Manager" "❌ Restore failed\nNo windows launched" -u critical -t 5000 2>/dev/null || true
-        logger -t hypr-session "[ERROR] session-restore: failed no windows launched"
-    fi
+	# Smart notification based on results
+	# restored_count may exceed expected_count when self-restoring apps (e.g. VS Code)
+	# open additional windows beyond the single launch we issued — that is still success.
+	if [ "$restored_count" -ge "$expected_count" ]; then
+		timeout 1 notify-send "Session Manager" "✅ Restored session from slot: $SLOT ($restored_count windows)" -t 3000 2>/dev/null || true
+		log_info "session-restore: completed restored=$restored_count expected=$expected_count"
+	elif [ "$restored_count" -gt 0 ]; then
+		timeout 1 notify-send "Session Manager" "⚠️ Partial restore: $restored_count/$expected_count windows\nSome apps may have failed" -u normal -t 5000 2>/dev/null || true
+		logger -t hypr-session "[WARN] session-restore: partial $restored_count/$expected_count"
+	else
+		timeout 1 notify-send "Session Manager" "❌ Restore failed\nNo windows launched" -u critical -t 5000 2>/dev/null || true
+		logger -t hypr-session "[ERROR] session-restore: failed no windows launched"
+	fi
 }
 
 restore_session

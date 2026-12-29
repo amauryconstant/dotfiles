@@ -20,57 +20,57 @@ MARKER="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nightlight-on"
 TEMP=""
 QUIET=""
 if [ $# -gt 0 ]; then
-    case "$1" in
-        '' | *[!0-9]*)
-            printf 'usage: nightlight-config [KELVIN 1000-20000]\n' >&2
-            exit 2
-            ;;
-    esac
-    if [ "$1" -lt 1000 ] || [ "$1" -gt 20000 ]; then
-        printf 'usage: nightlight-config [KELVIN 1000-20000]\n' >&2
-        exit 2
-    fi
-    TEMP=$1
-    QUIET=1
+	case "$1" in
+	'' | *[!0-9]*)
+		printf 'usage: nightlight-config [KELVIN 1000-20000]\n' >&2
+		exit 2
+		;;
+	esac
+	if [ "$1" -lt 1000 ] || [ "$1" -gt 20000 ]; then
+		printf 'usage: nightlight-config [KELVIN 1000-20000]\n' >&2
+		exit 2
+	fi
+	TEMP=$1
+	QUIET=1
 fi
 
 if [ -z "$TEMP" ] && [ ! -x "$HOME/.local/lib/scripts/desktop/quickshell-menu" ]; then
-    notify-send "󰛨 Nightlight" "no menu picker available for configuration" -t 2000
-    exit 1
+	notify-send "󰛨 Nightlight" "no menu picker available for configuration" -t 2000
+	exit 1
 fi
 
 # Wait for the daemon's IPC socket to answer (up to ~3s)
 wait_for_hyprsunset() {
-    _tries=15 # 15 x 0.2s
-    while [ "$_tries" -gt 0 ]; do
-        hyprctl hyprsunset temperature >/dev/null 2>&1 && return 0
-        sleep 0.2
-        _tries=$((_tries - 1))
-    done
-    return 1
+	_tries=15 # 15 x 0.2s
+	while [ "$_tries" -gt 0 ]; do
+		hyprctl hyprsunset temperature >/dev/null 2>&1 && return 0
+		sleep 0.2
+		_tries=$((_tries - 1))
+	done
+	return 1
 }
 
 if [ -z "$TEMP" ]; then
-    CHOICE=$(printf '%s\n' \
-        "6500K (Daylight)" \
-        "6000K (Cool)" \
-        "5500K (Neutral)" \
-        "5000K (Warm)" \
-        "4500K (Warmer)" \
-        "4000K (Evening)" \
-        "3500K (Night)" |
-        "$HOME/.local/lib/scripts/desktop/quickshell-menu" --prompt "Color Temperature")
+	CHOICE=$(printf '%s\n' \
+		"6500K (Daylight)" \
+		"6000K (Cool)" \
+		"5500K (Neutral)" \
+		"5000K (Warm)" \
+		"4500K (Warmer)" \
+		"4000K (Evening)" \
+		"3500K (Night)" |
+		"$HOME/.local/lib/scripts/desktop/quickshell-menu" --prompt "Color Temperature")
 
-    # Dismissed the picker
-    [ -n "$CHOICE" ] || exit 0
+	# Dismissed the picker
+	[ -n "$CHOICE" ] || exit 0
 
-    TEMP=${CHOICE%%K*}
-    case "$TEMP" in
-        '' | *[!0-9]*)
-            notify-send "󰛨 Nightlight" "Unrecognised temperature choice" -t 2000
-            exit 1
-            ;;
-    esac
+	TEMP=${CHOICE%%K*}
+	case "$TEMP" in
+	'' | *[!0-9]*)
+		notify-send "󰛨 Nightlight" "Unrecognised temperature choice" -t 2000
+		exit 1
+		;;
+	esac
 fi
 
 # Persist as the warm preference nightlight-toggle turns on with
@@ -78,19 +78,19 @@ mkdir -p "$(dirname "$TEMP_FILE")"
 printf '%s\n' "$TEMP" >"$TEMP_FILE"
 
 if ! pgrep -x hyprsunset >/dev/null; then
-    setsid hyprsunset -t "$TEMP" >/dev/null 2>&1 &
+	setsid hyprsunset -t "$TEMP" >/dev/null 2>&1 &
 
-    if ! wait_for_hyprsunset; then
-        notify-send "󰛨 Nightlight" "Failed to start hyprsunset (${TEMP}K saved)" -t 2000
-        exit 1
-    fi
+	if ! wait_for_hyprsunset; then
+		notify-send "󰛨 Nightlight" "Failed to start hyprsunset (${TEMP}K saved)" -t 2000
+		exit 1
+	fi
 else
-    hyprctl hyprsunset temperature "$TEMP" >/dev/null 2>&1
+	hyprctl hyprsunset temperature "$TEMP" >/dev/null 2>&1
 fi
 
 if [ "$(hyprctl hyprsunset temperature 2>/dev/null)" = "$TEMP" ]; then
-    : >"$MARKER"
-    [ -n "$QUIET" ] || notify-send "󰛨 Nightlight" "Temperature set to ${TEMP}K" -t 2000
+	: >"$MARKER"
+	[ -n "$QUIET" ] || notify-send "󰛨 Nightlight" "Temperature set to ${TEMP}K" -t 2000
 else
-    notify-send "󰛨 Nightlight" "Failed to set temperature (${TEMP}K saved)" -t 2000
+	notify-send "󰛨 Nightlight" "Failed to set temperature (${TEMP}K saved)" -t 2000
 fi

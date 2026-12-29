@@ -11,8 +11,8 @@ window_pid=$(echo "$active_window" | jaq -r '.pid')
 
 # If we couldn't get a PID, fallback to $HOME
 if [ -z "$window_pid" ] || [ "$window_pid" = "null" ]; then
-    echo "$HOME"
-    exit 0
+	echo "$HOME"
+	exit 0
 fi
 
 # Try to find the shell process (child of terminal)
@@ -21,7 +21,7 @@ shell_pid=$(pgrep -P "$window_pid" | head -n 1)
 
 # If no child process found, use the window PID itself
 if [ -z "$shell_pid" ]; then
-    shell_pid="$window_pid"
+	shell_pid="$window_pid"
 fi
 
 # Read the current working directory from /proc
@@ -29,7 +29,7 @@ cwd=$(readlink "/proc/$shell_pid/cwd" 2>/dev/null)
 
 # Fallback to $HOME if we couldn't read the CWD
 if [ -z "$cwd" ] || [ ! -d "$cwd" ]; then
-    echo "$HOME"
+	echo "$HOME"
 else
-    echo "$cwd"
+	echo "$cwd"
 fi

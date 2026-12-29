@@ -15,7 +15,7 @@ PALETTE="$THEME_DIR/starship.toml"
 TARGET="$HOME/.config/starship.toml"
 
 if [ ! -L "$THEME_DIR" ] || [ ! -f "$BASE" ] || [ ! -f "$PALETTE" ]; then
-    exit 0  # No current theme or sources not deployed yet, skip silently
+	exit 0 # No current theme or sources not deployed yet, skip silently
 fi
 
 # Write a temp file and rename it over the target. Never redirect into
@@ -23,9 +23,9 @@ fi
 # themes/current/starship.toml, and a redirect would write THROUGH it and
 # overwrite the theme's palette. mv replaces the symlink itself.
 tmp=$(mktemp "$TARGET.XXXXXX") || exit 1
-if cat "$BASE" "$PALETTE" > "$tmp"; then
-    mv -f "$tmp" "$TARGET"
+if cat "$BASE" "$PALETTE" >"$tmp"; then
+	mv -f "$tmp" "$TARGET"
 else
-    rm -f "$tmp"
-    exit 1
+	rm -f "$tmp"
+	exit 1
 fi

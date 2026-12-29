@@ -35,9 +35,9 @@ esac
 # a gone one. The -r test comes first because the redirect's own failure message
 # would escape 2>/dev/null, which is applied after it.
 parent_alive() {
-    [ -r /proc/"$PARENT_PID"/stat ] || return 1
-    read -r _ _ state _ < /proc/"$PARENT_PID"/stat || return 1
-    [ "$state" != Z ]
+	[ -r /proc/"$PARENT_PID"/stat ] || return 1
+	read -r _ _ state _ </proc/"$PARENT_PID"/stat || return 1
+	[ "$state" != Z ]
 }
 
 # Kills `nc` rather than this shell: that unblocks the pipeline, the loop below
@@ -45,21 +45,21 @@ parent_alive() {
 # watchdog. A bare `pkill -P "$MAIN_PID"` would match the watchdog itself, since
 # it is also a child of this shell.
 (
-  while parent_alive; do
-    sleep 5
-  done
-  pkill -P "$MAIN_PID" -x nc 2>/dev/null
+	while parent_alive; do
+		sleep 5
+	done
+	pkill -P "$MAIN_PID" -x nc 2>/dev/null
 ) &
 WATCHDOG_PID=$!
 trap 'kill "$WATCHDOG_PID" 2>/dev/null' EXIT
 
 while parent_alive; do
-  nc localhost "$PORT" </dev/null 2>/dev/null | while IFS= read -r line; do
-    layer=$(printf '%s' "$line" | jq -r '.LayerChange.new // empty' 2>/dev/null)
-    if [ -n "$layer" ]; then
-      printf '{"text":"%s","class":"%s","tooltip":"Kanata layer: %s"}\n' \
-        "$layer" "$layer" "$layer"
-    fi
-  done
-  sleep 2
+	nc localhost "$PORT" </dev/null 2>/dev/null | while IFS= read -r line; do
+		layer=$(printf '%s' "$line" | jq -r '.LayerChange.new // empty' 2>/dev/null)
+		if [ -n "$layer" ]; then
+			printf '{"text":"%s","class":"%s","tooltip":"Kanata layer: %s"}\n' \
+				"$layer" "$layer" "$layer"
+		fi
+	done
+	sleep 2
 done

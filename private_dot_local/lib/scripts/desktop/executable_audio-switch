@@ -19,23 +19,23 @@ sink_count=$(echo "$available_sinks" | wc -l)
 
 # If only one sink, nothing to switch
 if [ "$sink_count" -le 1 ]; then
-    notify-send "Audio Output" "Only one output device available" -t 2000
-    exit 0
+	notify-send "Audio Output" "Only one output device available" -t 2000
+	exit 0
 fi
 
 # Find current sink index in the list
 current_index=0
 index=0
 for sink in $available_sinks; do
-    if [ "$sink" = "$current_sink" ]; then
-        current_index=$index
-        break
-    fi
-    index=$((index + 1))
+	if [ "$sink" = "$current_sink" ]; then
+		current_index=$index
+		break
+	fi
+	index=$((index + 1))
 done
 
 # Calculate next sink index (wrap around)
-next_index=$(( (current_index + 1) % sink_count ))
+next_index=$(((current_index + 1) % sink_count))
 
 # Get the next sink name
 next_sink=$(echo "$available_sinks" | sed -n "$((next_index + 1))p")
@@ -46,18 +46,18 @@ wpctl set-default "$wpctl_id"
 
 # Move all existing streams to the new sink
 pactl list short sink-inputs | while read -r stream; do
-    stream_id=$(echo "$stream" | cut -f1)
-    pactl move-sink-input "$stream_id" "$next_sink" 2>/dev/null
+	stream_id=$(echo "$stream" | cut -f1)
+	pactl move-sink-input "$stream_id" "$next_sink" 2>/dev/null
 done
 
 # Get sink description for notification
 sink_info=$(pactl -f json list sinks | jaq -r ".[] | select(.name == \"$next_sink\") | .description")
 if [ -z "$sink_info" ]; then
-    # Fallback to wpctl if pactl doesn't have description
-    sink_info=$(wpctl inspect "$next_sink" 2>/dev/null | grep "node.description" | cut -d'"' -f4)
+	# Fallback to wpctl if pactl doesn't have description
+	sink_info=$(wpctl inspect "$next_sink" 2>/dev/null | grep "node.description" | cut -d'"' -f4)
 fi
 if [ -z "$sink_info" ]; then
-    sink_info="$next_sink"
+	sink_info="$next_sink"
 fi
 
 # Get current volume for icon
@@ -66,15 +66,15 @@ is_muted=$(pactl get-sink-mute "$next_sink" | grep -q "yes" && echo "true" || ec
 
 # Determine volume icon
 if [ "$is_muted" = "true" ]; then
-    icon=""
+	icon=""
 elif [ "$volume" -eq 0 ]; then
-    icon=""
+	icon=""
 elif [ "$volume" -lt 33 ]; then
-    icon=""
+	icon=""
 elif [ "$volume" -lt 66 ]; then
-    icon=""
+	icon=""
 else
-    icon=""
+	icon=""
 fi
 
 # The swayosd branch that used to sit here was dead: the Quickshell shell owns

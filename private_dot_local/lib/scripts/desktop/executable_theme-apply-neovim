@@ -8,7 +8,7 @@
 runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
 for socket in "$runtime_dir"/nvim.*.0 /tmp/nvim*/nvim.*.0; do
-    [ -S "$socket" ] || continue
-    nvim --server "$socket" --remote-send \
-        ":lua require('dotfiles_theme').reload()<CR>" 2>/dev/null &
+	[ -S "$socket" ] || continue
+	nvim --server "$socket" --remote-send \
+		":lua require('dotfiles_theme').reload()<CR>" 2>/dev/null &
 done

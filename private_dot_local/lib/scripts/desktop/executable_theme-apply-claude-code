@@ -8,7 +8,7 @@
 THEME_DIR="$HOME/.config/themes/current"
 
 if [ ! -L "$THEME_DIR" ]; then
-    exit 0  # No current theme set, skip silently
+	exit 0 # No current theme set, skip silently
 fi
 
 THEME_NAME=$(basename "$(readlink "$THEME_DIR")")
@@ -18,28 +18,28 @@ THEME_NAME=$(basename "$(readlink "$THEME_DIR")")
 CLAUDE_THEME=$("${SCRIPTS_DIR:-$HOME/.local/lib/scripts}/desktop/theme-switcher" variant "$THEME_NAME")
 
 case "$CLAUDE_THEME" in
-    light | dark) ;;
-    *)
-        exit 0  # Unknown theme, skip
-        ;;
+light | dark) ;;
+*)
+	exit 0 # Unknown theme, skip
+	;;
 esac
 
 # Detect claude-code config
 CLAUDE_CONFIG="$HOME/.claude.json"
 if [ ! -f "$CLAUDE_CONFIG" ]; then
-    exit 0  # claude-code not installed, skip silently
+	exit 0 # claude-code not installed, skip silently
 fi
 
 # Update claude.json to set theme
 if command -v jaq >/dev/null 2>&1; then
-    jaq --arg theme "$CLAUDE_THEME" \
-        '.theme = $theme' \
-        "$CLAUDE_CONFIG" > "$CLAUDE_CONFIG.tmp" 2>/dev/null
+	jaq --arg theme "$CLAUDE_THEME" \
+		'.theme = $theme' \
+		"$CLAUDE_CONFIG" >"$CLAUDE_CONFIG.tmp" 2>/dev/null
 
-    # Only replace if jaq succeeded
-    if [ $? -eq 0 ] && [ -f "$CLAUDE_CONFIG.tmp" ]; then
-        mv "$CLAUDE_CONFIG.tmp" "$CLAUDE_CONFIG"
-    else
-        rm -f "$CLAUDE_CONFIG.tmp"
-    fi
+	# Only replace if jaq succeeded
+	if [ $? -eq 0 ] && [ -f "$CLAUDE_CONFIG.tmp" ]; then
+		mv "$CLAUDE_CONFIG.tmp" "$CLAUDE_CONFIG"
+	else
+		rm -f "$CLAUDE_CONFIG.tmp"
+	fi
 fi

@@ -15,19 +15,19 @@ root=${CLAUDE_PROJECT_DIR:-$PWD}
 flagged=""
 path=""
 while IFS= read -r line; do
-  case $line in
-    "worktree "*) path=${line#worktree } ;;
-    "branch "*)
-      branch=${line#branch refs/heads/}
-      [[ $path == "$root"/.claude/worktrees/* ]] || continue
-      [[ $branch == research/* || $branch == test/* ]] && continue
-      ahead=$(git -C "$root" rev-list --count "main..$branch" 2>/dev/null || echo 0)
-      dirty=$(git -C "$path" status --porcelain 2>/dev/null | wc -l)
-      if ((ahead > 0 || dirty > 0)); then
-        flagged+=$'\n'"  $path ($branch): $ahead commit(s) not on main, $dirty dirty file(s)"
-      fi
-      ;;
-  esac
+	case $line in
+	"worktree "*) path=${line#worktree } ;;
+	"branch "*)
+		branch=${line#branch refs/heads/}
+		[[ $path == "$root"/.claude/worktrees/* ]] || continue
+		[[ $branch == research/* || $branch == test/* ]] && continue
+		ahead=$(git -C "$root" rev-list --count "main..$branch" 2>/dev/null || echo 0)
+		dirty=$(git -C "$path" status --porcelain 2>/dev/null | wc -l)
+		if ((ahead > 0 || dirty > 0)); then
+			flagged+=$'\n'"  $path ($branch): $ahead commit(s) not on main, $dirty dirty file(s)"
+		fi
+		;;
+	esac
 done < <(git -C "$root" worktree list --porcelain 2>/dev/null)
 
 [[ -z $flagged ]] && exit 0

@@ -15,15 +15,19 @@ SCRIPT_DIR=$(dirname -- "$0")
 # shellcheck source=capture-region.sh
 . "$SCRIPT_DIR/capture-region.sh"
 
-command -v zbarimg >/dev/null 2>&1 || { notify-send "🔳 QR Capture" "zbar not installed" -t 2000; exit 1; }
+command -v zbarimg >/dev/null 2>&1 || {
+	notify-send "🔳 QR Capture" "zbar not installed" -t 2000; exit 1
+}
 
-geometry=$(capture_region_select) || { notify-send "🔳 QR Capture" "Cancelled" -t 2000; exit 1; }
+geometry=$(capture_region_select) || {
+	notify-send "🔳 QR Capture" "Cancelled" -t 2000; exit 1
+}
 
 decoded=$(grim -g "$geometry" - | zbarimg --quiet --raw - 2>/dev/null)
 
 if [ -z "$decoded" ]; then
-    notify-send "🔳 QR Capture" "No QR code found in selection" -t 2000
-    exit 1
+	notify-send "🔳 QR Capture" "No QR code found in selection" -t 2000
+	exit 1
 fi
 
 printf '%s' "$decoded" | wl-copy

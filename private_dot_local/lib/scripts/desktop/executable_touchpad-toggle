@@ -13,10 +13,10 @@ MARKER="$STATE_DIR/touchpad-disabled"
 # fragment below, so validate before use (the same class of bug the v4.0.1
 # device-name-as-Lua fix addressed — reachable even from a locked binding).
 is_valid_name() {
-    case "$1" in
-        '' | *[!A-Za-z0-9._:-]*) return 1 ;;
-        *) return 0 ;;
-    esac
+	case "$1" in
+	'' | *[!A-Za-z0-9._:-]*) return 1 ;;
+	*) return 0 ;;
+	esac
 }
 
 devices=$(hyprctl devices -j 2>/dev/null) || devices="{}"
@@ -31,20 +31,20 @@ name=$(printf '%s' "$devices" | jaq -r '
 ' | head -1)
 
 if ! is_valid_name "$name"; then
-    notify-send "🖱️ Touchpad" "No touchpad found (or its name failed validation)" -t 2000
-    exit 1
+	notify-send "🖱️ Touchpad" "No touchpad found (or its name failed validation)" -t 2000
+	exit 1
 fi
 
 mkdir -p "$STATE_DIR"
 
 if [ -f "$MARKER" ]; then
-    hyprctl keyword "device[$name]:enabled" "true" >/dev/null 2>&1
-    hypr-toggle clear touchpad
-    rm -f "$MARKER"
-    notify-send "🖱️ Touchpad" "Enabled" -t 2000
+	hyprctl keyword "device[$name]:enabled" "true" >/dev/null 2>&1
+	hypr-toggle clear touchpad
+	rm -f "$MARKER"
+	notify-send "🖱️ Touchpad" "Enabled" -t 2000
 else
-    hyprctl keyword "device[$name]:enabled" "false" >/dev/null 2>&1
-    hypr-toggle set touchpad "device[$name] { enabled = false }"
-    : > "$MARKER"
-    notify-send "🖱️ Touchpad" "Disabled" -t 2000
+	hyprctl keyword "device[$name]:enabled" "false" >/dev/null 2>&1
+	hypr-toggle set touchpad "device[$name] { enabled = false }"
+	: >"$MARKER"
+	notify-send "🖱️ Touchpad" "Disabled" -t 2000
 fi

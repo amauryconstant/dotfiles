@@ -5,18 +5,18 @@
 # Requirements: Arch Linux, tailscale, fzf
 
 if ! command -v tailscale >/dev/null 2>&1; then
-    notify-send "󰌾 VPN" "Tailscale not installed" -u critical
-    exit 1
+	notify-send "󰌾 VPN" "Tailscale not installed" -u critical
+	exit 1
 fi
 
 if ! systemctl is-active tailscaled >/dev/null 2>&1; then
-    notify-send "󰌾 VPN" "Tailscale daemon not running" -u critical
-    exit 1
+	notify-send "󰌾 VPN" "Tailscale daemon not running" -u critical
+	exit 1
 fi
 
 ACCOUNTS=$(sudo tailscale switch --list 2>/dev/null)
 ACCOUNTS_LIST=$(echo "$ACCOUNTS" | awk 'NR>1 && $1!="" {printf "%s  %s  (%s)\n", $1, $2, $3}')
-SELECTED=$(fzf --prompt="Switch account: " --height=40% --reverse <<< "$ACCOUNTS_LIST" || true)
+SELECTED=$(fzf --prompt="Switch account: " --height=40% --reverse <<<"$ACCOUNTS_LIST" || true)
 
 [[ -z "$SELECTED" ]] && exit 0
 

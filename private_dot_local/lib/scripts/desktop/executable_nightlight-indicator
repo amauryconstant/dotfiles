@@ -21,17 +21,17 @@ MARKER="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nightlight-on"
 TEMP_FILE="$HOME/.local/state/dotfiles/nightlight-temp"
 
 if [ ! -f "$MARKER" ]; then
-    echo '{"text": ""}'
-    exit 0
+	echo '{"text": ""}'
+	exit 0
 fi
 
 TEMP=""
 if [ -f "$TEMP_FILE" ]; then
-    read -r TEMP < "$TEMP_FILE" 2>/dev/null
+	read -r TEMP <"$TEMP_FILE" 2>/dev/null
 fi
 case "$TEMP" in
-    '' | *[!0-9]*) TOOLTIP="Blue light filter on" ;;
-    *) TOOLTIP="Blue light filter on (${TEMP}K)" ;;
+'' | *[!0-9]*) TOOLTIP="Blue light filter on" ;;
+*) TOOLTIP="Blue light filter on (${TEMP}K)" ;;
 esac
 
 printf '{"text": "󰖚", "tooltip": "%s", "class": "active"}\n' "$TOOLTIP"

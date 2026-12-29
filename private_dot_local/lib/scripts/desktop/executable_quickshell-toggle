@@ -34,32 +34,32 @@ METHOD=toggle
 
 case "$TARGET" in
 launcher)
-    case "$ARG" in
-    "") ;;
-    actions)
-        METHOD=toggleActions
-        ARG=
-        ;;
-    *)
-        echo "quickshell-toggle: launcher takes no argument but 'actions'" >&2
-        exit 2
-        ;;
-    esac
-    ;;
+	case "$ARG" in
+	"") ;;
+	actions)
+		METHOD=toggleActions
+		ARG=
+		;;
+	*)
+		echo "quickshell-toggle: launcher takes no argument but 'actions'" >&2
+		exit 2
+		;;
+	esac
+	;;
 bar | power | notifications | overview | clipboard | keybindings) ;;
 popover)
-    case "$ARG" in
-    audio | network | bluetooth | calendar | media | meters | power | nightlight) ;;
-    *)
-        echo "quickshell-toggle: popover needs an id (audio|network|bluetooth|calendar|media|meters|power|nightlight)" >&2
-        exit 2
-        ;;
-    esac
-    ;;
+	case "$ARG" in
+	audio | network | bluetooth | calendar | media | meters | power | nightlight) ;;
+	*)
+		echo "quickshell-toggle: popover needs an id (audio|network|bluetooth|calendar|media|meters|power|nightlight)" >&2
+		exit 2
+		;;
+	esac
+	;;
 *)
-    echo "quickshell-toggle: unknown target '$TARGET' (bar|launcher|power|notifications|overview|clipboard|keybindings|popover <id>)" >&2
-    exit 2
-    ;;
+	echo "quickshell-toggle: unknown target '$TARGET' (bar|launcher|power|notifications|overview|clipboard|keybindings|popover <id>)" >&2
+	exit 2
+	;;
 esac
 
 # ⚠️ `quickshell ipc` exits 0 even when it fails — with no instance it prints
@@ -69,36 +69,36 @@ esac
 # ⚠️ Addressed by config name rather than `pgrep -x quickshell`: voxtype runs
 # its own Quickshell instance, and a bare process match would find that one.
 shell_running() {
-    quickshell -c "$CONFIG" ipc show 2>/dev/null | grep -q "^target $TARGET\$"
+	quickshell -c "$CONFIG" ipc show 2>/dev/null | grep -q "^target $TARGET\$"
 }
 
 # Every target's toggle() returns the state it actually reached, so a failure
 # is visible here rather than being assumed from an exit code that is always 0.
 toggle_target() {
-    state=$(quickshell -c "$CONFIG" ipc call "$TARGET" "$METHOD" ${ARG:+"$ARG"} 2>/dev/null)
-    case "$state" in
-    shown | hidden)
-        # Only the bar reports success: it can be toggled off-screen, so what
-        # happened is not otherwise observable. A launcher or a power menu
-        # appearing in front of you is its own notification.
-        if [ "$TARGET" = bar ]; then
-            notify-send "󰕮 Quickshell" "Bar $state" -t 2000
-        fi
-        return 0
-        ;;
-    *)
-        # hyprctl notify, not notify-send: THIS SHELL is the notification
-        # daemon, so a notify-send about it being down has nothing to reach.
-        echo "quickshell-toggle: $TARGET not responding" >&2
-        hyprctl notify 3 5000 "rgb(ff4444)" "Quickshell: $TARGET not responding" >/dev/null 2>&1 || true
-        return 1
-        ;;
-    esac
+	state=$(quickshell -c "$CONFIG" ipc call "$TARGET" "$METHOD" ${ARG:+"$ARG"} 2>/dev/null)
+	case "$state" in
+	shown | hidden)
+		# Only the bar reports success: it can be toggled off-screen, so what
+		# happened is not otherwise observable. A launcher or a power menu
+		# appearing in front of you is its own notification.
+		if [ "$TARGET" = bar ]; then
+			notify-send "󰕮 Quickshell" "Bar $state" -t 2000
+		fi
+		return 0
+		;;
+	*)
+		# hyprctl notify, not notify-send: THIS SHELL is the notification
+		# daemon, so a notify-send about it being down has nothing to reach.
+		echo "quickshell-toggle: $TARGET not responding" >&2
+		hyprctl notify 3 5000 "rgb(ff4444)" "Quickshell: $TARGET not responding" >/dev/null 2>&1 || true
+		return 1
+		;;
+	esac
 }
 
 if shell_running; then
-    toggle_target
-    exit $?
+	toggle_target
+	exit $?
 fi
 
 # No deployed tree (a broken apply). Starting the unit would only fail its
@@ -109,9 +109,9 @@ fi
 # shell too. And NOT notify-send: THIS SHELL is the notification daemon, so
 # `hyprctl notify` is the only channel that still reaches the screen.
 if [ ! -f "$HOME/.config/quickshell/$CONFIG/shell.qml" ]; then
-    hyprctl notify 3 5000 "rgb(ff4444)" "Quickshell not deployed" >/dev/null 2>&1 || true
-    echo "quickshell-toggle: shell not deployed (~/.config/quickshell/$CONFIG missing)" >&2
-    exit 1
+	hyprctl notify 3 5000 "rgb(ff4444)" "Quickshell not deployed" >/dev/null 2>&1 || true
+	echo "quickshell-toggle: shell not deployed (~/.config/quickshell/$CONFIG missing)" >&2
+	exit 1
 fi
 
 # Through systemd, never a bare launch: a shell started any other way is
@@ -128,18 +128,18 @@ systemctl --user start quickshell.service
 # is usually well under a second, but a cold theme read can push it out.
 _tries=20 # 20 x 0.1s
 while [ "$_tries" -gt 0 ]; do
-    if shell_running; then
-        if [ "$TARGET" = bar ]; then
-            notify-send "󰕮 Quickshell" "Bar started" -t 2000
-            exit 0
-        fi
-        # A cold start deliberately still opens the surface that was asked for:
-        # the keypress meant "show me this", not "start the shell".
-        toggle_target
-        exit $?
-    fi
-    sleep 0.1
-    _tries=$((_tries - 1))
+	if shell_running; then
+		if [ "$TARGET" = bar ]; then
+			notify-send "󰕮 Quickshell" "Bar started" -t 2000
+			exit 0
+		fi
+		# A cold start deliberately still opens the surface that was asked for:
+		# the keypress meant "show me this", not "start the shell".
+		toggle_target
+		exit $?
+	fi
+	sleep 0.1
+	_tries=$((_tries - 1))
 done
 
 echo "quickshell-toggle: failed to start shell" >&2

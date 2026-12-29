@@ -1,28 +1,28 @@
 gui:
   theme:
     activeBorderColor:
-      - "#fabd2f"  # bright_yellow (accent-border)
+      - "#fabd2f" # bright_yellow (accent-border)
       - bold
     inactiveBorderColor:
-      - "#a89984"  # fg4 (fg-muted)
+      - "#a89984" # fg4 (fg-muted)
     searchingActiveBorderColor:
-      - "#fabd2f"  # bright_yellow (accent-warning)
+      - "#fabd2f" # bright_yellow (accent-warning)
       - bold
     optionsTextColor:
-      - "#8ec07c"  # bright_aqua (accent-info)
+      - "#8ec07c" # bright_aqua (accent-info)
     selectedLineBgColor:
-      - "#3c3836"  # bg1 (bg-secondary)
+      - "#3c3836" # bg1 (bg-secondary)
     inactiveViewSelectedLineBgColor:
-      - "#504945"  # bg2 (bg-tertiary)
+      - "#504945" # bg2 (bg-tertiary)
     cherryPickedCommitBgColor:
-      - "#b8bb26"  # bright_green (accent-success)
+      - "#b8bb26" # bright_green (accent-success)
     cherryPickedCommitFgColor:
-      - "#fbf1c7"  # fg0 (fg-contrast)
+      - "#fbf1c7" # fg0 (fg-contrast)
     markedBaseCommitBgColor:
-      - "#fabd2f"  # bright_yellow (accent-warning)
+      - "#fabd2f" # bright_yellow (accent-warning)
     markedBaseCommitFgColor:
-      - "#fbf1c7"  # fg0 (fg-contrast)
+      - "#fbf1c7" # fg0 (fg-contrast)
     unstagedChangesColor:
-      - "#fe8019"  # bright_orange (accent-modification)
+      - "#fe8019" # bright_orange (accent-modification)
     defaultFgColor:
-      - "#ebdbb2"  # fg1 (fg-primary)
+      - "#ebdbb2" # fg1 (fg-primary)

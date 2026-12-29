@@ -9,12 +9,12 @@
 
 # shellcheck disable=SC1090,SC1091
 if [[ -n "$UI_LIB" ]] && [[ -f "$UI_LIB" ]]; then
-    . "$UI_LIB"
+	. "$UI_LIB"
 elif [[ -f "$HOME/.local/lib/scripts/core/gum-ui.sh" ]]; then
-    . "$HOME/.local/lib/scripts/core/gum-ui.sh"
+	. "$HOME/.local/lib/scripts/core/gum-ui.sh"
 else
-    echo "Error: UI library not found" >&2
-    exit 1
+	echo "Error: UI library not found" >&2
+	exit 1
 fi
 
 # =============================================================================
@@ -33,27 +33,27 @@ OVH_INFRA_DIR="${OVH_INFRA_DIR:-$HOME/Projects/ovh-infra}"
 # =============================================================================
 
 _secure_delete() {
-    local file="$1"
-    if command -v shred >/dev/null 2>&1; then
-        shred -u "$file" 2>/dev/null || rm -f "$file"
-    else
-        rm -f "$file"
-    fi
+	local file="$1"
+	if command -v shred >/dev/null 2>&1; then
+		shred -u "$file" 2>/dev/null || rm -f "$file"
+	else
+		rm -f "$file"
+	fi
 }
 
 _check_chezmoi() {
-    if ! command -v chezmoi >/dev/null 2>&1; then
-        ui_error "chezmoi not found"
-        exit 1
-    fi
+	if ! command -v chezmoi >/dev/null 2>&1; then
+		ui_error "chezmoi not found"
+		exit 1
+	fi
 }
 
 _check_encryption_key() {
-    if [[ ! -f "$KEYS_DIR/dotfiles.age.key" ]]; then
-        ui_error "Encryption key not found at $KEYS_DIR/dotfiles.age.key"
-        ui_info "Run 'chezmoi init' or retrieve key from Vaultwarden"
-        exit 1
-    fi
+	if [[ ! -f "$KEYS_DIR/dotfiles.age.key" ]]; then
+		ui_error "Encryption key not found at $KEYS_DIR/dotfiles.age.key"
+		ui_info "Run 'chezmoi init' or retrieve key from Vaultwarden"
+		exit 1
+	fi
 }
 
 # Pure helpers for the dotfiles rotation: paths are arguments, no globals, so
@@ -64,80 +64,80 @@ _check_encryption_key() {
 # caller rewrites) to the new recipient. Plaintext only ever lives in the pipe.
 # Originals are copied to <backup_dir> first; any failure restores them.
 reencrypt_tree() {
-    local src="$1" old_id="$2" new_rcpt="$3" backup="$4" f tmp
-    while IFS= read -r -d '' f; do
-        case "$f" in
-            _ai/* | */encrypted_private_dotfiles.age.key.age) continue ;;
-        esac
-        mkdir -p "$backup/$(dirname "$f")"
-        cp -p "$src/$f" "$backup/$f"
-        tmp="$src/$f.new"
-        if ! (
-            set -o pipefail
-            rage -d -i "$old_id" "$src/$f" | rage -e -r "$new_rcpt" -o "$tmp"
-        ) || [[ ! -s "$tmp" ]]; then
-            rm -f "$tmp"
-            ui_warning "Failed to re-encrypt: $f"
-            restore_tree "$src" "$backup"
-            return 1
-        fi
-        mv -f "$tmp" "$src/$f"
-        ui_info "Re-encrypted: $f"
-    done < <(git -C "$src" ls-files -z '*.age')
+	local src="$1" old_id="$2" new_rcpt="$3" backup="$4" f tmp
+	while IFS= read -r -d '' f; do
+		case "$f" in
+		_ai/* | */encrypted_private_dotfiles.age.key.age) continue ;;
+		esac
+		mkdir -p "$backup/$(dirname "$f")"
+		cp -p "$src/$f" "$backup/$f"
+		tmp="$src/$f.new"
+		if ! (
+			set -o pipefail
+			rage -d -i "$old_id" "$src/$f" | rage -e -r "$new_rcpt" -o "$tmp"
+		) || [[ ! -s "$tmp" ]]; then
+			rm -f "$tmp"
+			ui_warning "Failed to re-encrypt: $f"
+			restore_tree "$src" "$backup"
+			return 1
+		fi
+		mv -f "$tmp" "$src/$f"
+		ui_info "Re-encrypted: $f"
+	done < <(git -C "$src" ls-files -z '*.age')
 }
 
 # restore_tree <src_dir> <backup_dir>: put backed-up ciphertexts back
 restore_tree() {
-    if [[ -d "$2" ]] && cp -a "$2/." "$1/"; then
-        return 0
-    fi
-    ui_error "Restore from $2 FAILED — original ciphertexts are in that dir and in git (git -C $1 checkout -- .)"
-    return 1
+	if [[ -d "$2" ]] && cp -a "$2/." "$1/"; then
+		return 0
+	fi
+	ui_error "Restore from $2 FAILED — original ciphertexts are in that dir and in git (git -C $1 checkout -- .)"
+	return 1
 }
 
 # set_recipient <yaml_file> <key>: replace the age recipient, keeping indent
 set_recipient() {
-    sed -i "s|^\([[:space:]]*\)recipient:.*|\1recipient: \"$2\"|" "$1"
+	sed -i "s|^\([[:space:]]*\)recipient:.*|\1recipient: \"$2\"|" "$1"
 }
 
 # verify_pq_tree <src_dir>: no legacy stanza left, every file has a stanza.
 # Label-agnostic on the PQ side (header lines start with "-> <label>").
 verify_pq_tree() {
-    local src="$1" f stanzas bad=0
-    while IFS= read -r -d '' f; do
-        case "$f" in _ai/*) continue ;; esac
-        stanzas=$(head -c 8192 "$src/$f" | grep -a '^-> ' | cut -d' ' -f2)
-        if [[ -z "$stanzas" ]] || grep -q -E '^(X25519|ssh-)' <<<"$stanzas"; then
-            ui_warning "Not post-quantum: $f (${stanzas:-no stanza})"
-            bad=$((bad + 1))
-        fi
-    done < <(git -C "$src" ls-files -z '*.age')
-    [[ $bad -eq 0 ]]
+	local src="$1" f stanzas bad=0
+	while IFS= read -r -d '' f; do
+		case "$f" in _ai/*) continue ;; esac
+		stanzas=$(head -c 8192 "$src/$f" | grep -a '^-> ' | cut -d' ' -f2)
+		if [[ -z "$stanzas" ]] || grep -q -E '^(X25519|ssh-)' <<<"$stanzas"; then
+			ui_warning "Not post-quantum: $f (${stanzas:-no stanza})"
+			bad=$((bad + 1))
+		fi
+	done < <(git -C "$src" ls-files -z '*.age')
+	[[ $bad -eq 0 ]]
 }
 
 # generate_pq_key <path>: new post-quantum age identity at <path>
 generate_pq_key() {
-    local public_key
-    if ! rage-keygen -o "$1"; then
-        ui_error "rage-keygen failed — need rage-encryption >= 0.13: sudo pacman -S rage-encryption"
-        return 1
-    fi
-    public_key=$(grep '^# public key:' "$1" | awk '{print $NF}')
-    if [[ "$public_key" != age1pq1* ]]; then
-        ui_error "New key is not post-quantum (expected age1pq1…, got '${public_key:0:12}') — rage-keygen < 0.13?"
-        return 1
-    fi
-    ui_success "New post-quantum public key generated (${#public_key} chars)"
+	local public_key
+	if ! rage-keygen -o "$1"; then
+		ui_error "rage-keygen failed — need rage-encryption >= 0.13: sudo pacman -S rage-encryption"
+		return 1
+	fi
+	public_key=$(grep '^# public key:' "$1" | awk '{print $NF}')
+	if [[ "$public_key" != age1pq1* ]]; then
+		ui_error "New key is not post-quantum (expected age1pq1…, got '${public_key:0:12}') — rage-keygen < 0.13?"
+		return 1
+	fi
+	ui_success "New post-quantum public key generated (${#public_key} chars)"
 }
 
 _format_date() {
-    date -r "$1" "+%Y-%m-%d %H:%M" 2>/dev/null || echo "unknown"
+	date -r "$1" "+%Y-%m-%d %H:%M" 2>/dev/null || echo "unknown"
 }
 
 _format_size() {
-    local bytes
-    bytes=$(wc -c < "$1" 2>/dev/null || echo 0)
-    echo "${bytes} bytes"
+	local bytes
+	bytes=$(wc -c <"$1" 2>/dev/null || echo 0)
+	echo "${bytes} bytes"
 }
 
 # =============================================================================
@@ -145,70 +145,70 @@ _format_size() {
 # =============================================================================
 
 _list_key() {
-    ui_key_value "Name" "$1"
-    ui_key_value "Size" "$(_format_size "$2")"
-    ui_key_value "Modified" "$(_format_date "$2")"
-    ui_key_value "Rotate" "$3"
-    [[ -n "${4:-}" ]] && ui_key_value "Public Key" "$4"
-    ui_spacer
+	ui_key_value "Name" "$1"
+	ui_key_value "Size" "$(_format_size "$2")"
+	ui_key_value "Modified" "$(_format_date "$2")"
+	ui_key_value "Rotate" "$3"
+	[[ -n "${4:-}" ]] && ui_key_value "Public Key" "$4"
+	ui_spacer
 }
 
 # _key_names <api|age>: names of the live keys of that kind
 _key_names() {
-    local file
-    while IFS= read -r file; do
-        case "$1:$file" in
-            api:*.age.key) continue ;;
-            api:*) basename "$file" .key ;;
-            age:*.age.key) basename "$file" .age.key ;;
-        esac
-    done < <(find "$KEYS_DIR" -maxdepth 1 -name "*.key" -type f 2>/dev/null | sort)
+	local file
+	while IFS= read -r file; do
+		case "$1:$file" in
+		api:*.age.key) continue ;;
+		api:*) basename "$file" .key ;;
+		age:*.age.key) basename "$file" .age.key ;;
+		esac
+	done < <(find "$KEYS_DIR" -maxdepth 1 -name "*.key" -type f 2>/dev/null | sort)
 }
 
 cmd_list() {
-    local name found_api=false
+	local name found_api=false
 
-    ui_title "KEYS"
+	ui_title "KEYS"
 
-    ui_subtitle "API (issued by a provider)"
-    while IFS= read -r name; do
-        found_api=true
-        _list_key "$name" "$KEYS_DIR/$name.key" "rotate-age-key api $name"
-    done < <(_key_names api)
-    if [[ "$found_api" == "false" ]]; then
-        ui_info "No API keys found in $KEYS_DIR"
-    fi
+	ui_subtitle "API (issued by a provider)"
+	while IFS= read -r name; do
+		found_api=true
+		_list_key "$name" "$KEYS_DIR/$name.key" "rotate-age-key api $name"
+	done < <(_key_names api)
+	if [[ "$found_api" == "false" ]]; then
+		ui_info "No API keys found in $KEYS_DIR"
+	fi
 
-    ui_subtitle "Generated (made locally)"
+	ui_subtitle "Generated (made locally)"
 
-    # Dotfiles master keypair
-    local recipient
-    recipient=$(grep -o 'recipient: "[^"]*"' "$CHEZMOI_SOURCE/.chezmoi.yaml.tmpl" 2>/dev/null | cut -d'"' -f2 || echo "unknown")
-    if [[ -f "$KEYS_DIR/dotfiles.age.key" ]]; then
-        # post-quantum recipients run to ~2000 characters
-        [[ ${#recipient} -gt 40 ]] && recipient="${recipient:0:20}… (${#recipient} chars)"
-        _list_key "dotfiles" "$KEYS_DIR/dotfiles.age.key" "rotate-age-key gen dotfiles" "$recipient"
-    else
-        ui_warning "dotfiles: $KEYS_DIR/dotfiles.age.key not found"
-    fi
+	# Dotfiles master keypair
+	local recipient
+	recipient=$(grep -o 'recipient: "[^"]*"' "$CHEZMOI_SOURCE/.chezmoi.yaml.tmpl" 2>/dev/null | cut -d'"' -f2 || echo "unknown")
+	if [[ -f "$KEYS_DIR/dotfiles.age.key" ]]; then
+		# post-quantum recipients run to ~2000 characters
+		[[ ${#recipient} -gt 40 ]] && recipient="${recipient:0:20}… (${#recipient} chars)"
+		_list_key "dotfiles" "$KEYS_DIR/dotfiles.age.key" "rotate-age-key gen dotfiles" "$recipient"
+	else
+		ui_warning "dotfiles: $KEYS_DIR/dotfiles.age.key not found"
+	fi
 
-    # Restic
-    if [[ -d "$RESTIC_REPO" ]] && [[ -f "$RESTIC_PASSWORD_FILE" ]]; then
-        _list_key "restic" "$RESTIC_PASSWORD_FILE" "rotate-age-key gen restic"
-    elif [[ -d "$RESTIC_REPO" ]]; then
-        ui_warning "restic: password file not found: $RESTIC_PASSWORD_FILE"
-    else
-        ui_info "restic: repository not initialized ($RESTIC_REPO)"
-    fi
+	# Restic
+	if [[ -d "$RESTIC_REPO" ]] && [[ -f "$RESTIC_PASSWORD_FILE" ]]; then
+		_list_key "restic" "$RESTIC_PASSWORD_FILE" "rotate-age-key gen restic"
+	elif [[ -d "$RESTIC_REPO" ]]; then
+		ui_warning "restic: password file not found: $RESTIC_PASSWORD_FILE"
+	else
+		ui_info "restic: repository not initialized ($RESTIC_REPO)"
+	fi
 
-    # Other age identities
-    while IFS= read -r name; do
-        case "$name" in
-            dotfiles) continue ;;
-            ovh-infrastructure) _list_key "$name" "$KEYS_DIR/$name.age.key" "rotate-age-key gen $name" ;;
-            *) _list_key "$name" "$KEYS_DIR/$name.age.key" "not rotatable here (shared age identity)" ;;
-        esac
-    done < <(_key_names age)
+	# Other age identities
+	while IFS= read -r name; do
+		case "$name" in
+		dotfiles) continue ;;
+		ovh-infrastructure) _list_key "$name" "$KEYS_DIR/$name.age.key" "rotate-age-key gen $name" ;;
+		*) _list_key "$name" "$KEYS_DIR/$name.age.key" "not rotatable here (shared age identity)" ;;
+		esac
+	done < <(_key_names age)
 }
 
 # =============================================================================
@@ -216,111 +216,111 @@ cmd_list() {
 # =============================================================================
 
 cmd_api() {
-    local keyname="$1"
+	local keyname="$1"
 
-    if [[ -z "$keyname" ]]; then
-        ui_error "Usage: rotate-age-key api <name>"
-        local keys=()
-        mapfile -t keys < <(_key_names api)
-        ui_list "Available keys:" "${keys[@]}"
-        exit 1
-    fi
+	if [[ -z "$keyname" ]]; then
+		ui_error "Usage: rotate-age-key api <name>"
+		local keys=()
+		mapfile -t keys < <(_key_names api)
+		ui_list "Available keys:" "${keys[@]}"
+		exit 1
+	fi
 
-    # An age identity is never an API key: overwriting one with a typed value
-    # would make everything encrypted to it unreadable.
-    keyname="${keyname%.key}"
-    keyname="${keyname%.age}"
-    if [[ -f "$KEYS_DIR/${keyname}.age.key" ]]; then
-        ui_error "'$keyname' is an age identity, not an API key — see: rotate-age-key gen $keyname"
-        exit 1
-    fi
+	# An age identity is never an API key: overwriting one with a typed value
+	# would make everything encrypted to it unreadable.
+	keyname="${keyname%.key}"
+	keyname="${keyname%.age}"
+	if [[ -f "$KEYS_DIR/${keyname}.age.key" ]]; then
+		ui_error "'$keyname' is an age identity, not an API key — see: rotate-age-key gen $keyname"
+		exit 1
+	fi
 
-    local key_file="$KEYS_DIR/${keyname}.key"
-    local chezmoi_keys_dir="$CHEZMOI_SOURCE/private_dot_keys"
-    local source_file="$chezmoi_keys_dir/encrypted_private_${keyname}.key.age"
+	local key_file="$KEYS_DIR/${keyname}.key"
+	local chezmoi_keys_dir="$CHEZMOI_SOURCE/private_dot_keys"
+	local source_file="$chezmoi_keys_dir/encrypted_private_${keyname}.key.age"
 
-    _check_chezmoi
-    _check_encryption_key
+	_check_chezmoi
+	_check_encryption_key
 
-    # Validate key exists
-    if [[ ! -f "$key_file" ]]; then
-        ui_error "Key not found: $key_file"
-        local keys=()
-        mapfile -t keys < <(_key_names api)
-        ui_list "Available keys:" "${keys[@]}"
-        exit 1
-    fi
+	# Validate key exists
+	if [[ ! -f "$key_file" ]]; then
+		ui_error "Key not found: $key_file"
+		local keys=()
+		mapfile -t keys < <(_key_names api)
+		ui_list "Available keys:" "${keys[@]}"
+		exit 1
+	fi
 
-    if [[ ! -f "$source_file" ]]; then
-        ui_warning "Source file not found in chezmoi: $source_file"
-        ui_info "The live key exists but may not be tracked in chezmoi"
-    fi
+	if [[ ! -f "$source_file" ]]; then
+		ui_warning "Source file not found in chezmoi: $source_file"
+		ui_info "The live key exists but may not be tracked in chezmoi"
+	fi
 
-    ui_title "ROTATE API KEY: $keyname"
-    ui_key_value \
-        "File" "$key_file" \
-        "Size" "$(_format_size "$key_file")" \
-        "Modified" "$(_format_date "$key_file")"
+	ui_title "ROTATE API KEY: $keyname"
+	ui_key_value \
+		"File" "$key_file" \
+		"Size" "$(_format_size "$key_file")" \
+		"Modified" "$(_format_date "$key_file")"
 
-    if ! ui_confirm "Rotate API key '$keyname'?"; then
-        ui_info "Operation cancelled"
-        return 0
-    fi
+	if ! ui_confirm "Rotate API key '$keyname'?"; then
+		ui_info "Operation cancelled"
+		return 0
+	fi
 
-    # Get new key value
-    local new_value
-    new_value=$(ui_password "New key value for '$keyname'")
-    if [[ -z "$new_value" ]]; then
-        ui_error "Key value cannot be empty"
-        exit 1
-    fi
+	# Get new key value
+	local new_value
+	new_value=$(ui_password "New key value for '$keyname'")
+	if [[ -z "$new_value" ]]; then
+		ui_error "Key value cannot be empty"
+		exit 1
+	fi
 
-    # Confirm
-    local confirm_value
-    confirm_value=$(ui_password "Confirm key value")
-    if [[ "$new_value" != "$confirm_value" ]]; then
-        ui_error "Key values do not match"
-        exit 1
-    fi
+	# Confirm
+	local confirm_value
+	confirm_value=$(ui_password "Confirm key value")
+	if [[ "$new_value" != "$confirm_value" ]]; then
+		ui_error "Key values do not match"
+		exit 1
+	fi
 
-    # Write to temp file
-    local tmpfile
-    tmpfile=$(mktemp)
-    chmod 600 "$tmpfile"
-    printf '%s' "$new_value" > "$tmpfile"
+	# Write to temp file
+	local tmpfile
+	tmpfile=$(mktemp)
+	chmod 600 "$tmpfile"
+	printf '%s' "$new_value" >"$tmpfile"
 
-    ui_step "Backing up old key"
-    mkdir -p "$KEYS_DIR/backups"
-    local backup_file="$KEYS_DIR/backups/${keyname}-$(date +%Y-%m-%d-%H%M%S).key"
-    cp -p "$key_file" "$backup_file"
-    chmod 600 "$backup_file"
-    ui_success "Old key backed up: $backup_file"
+	ui_step "Backing up old key"
+	mkdir -p "$KEYS_DIR/backups"
+	local backup_file="$KEYS_DIR/backups/${keyname}-$(date +%Y-%m-%d-%H%M%S).key"
+	cp -p "$key_file" "$backup_file"
+	chmod 600 "$backup_file"
+	ui_success "Old key backed up: $backup_file"
 
-    ui_step "Writing new key to $key_file"
-    cp "$tmpfile" "$key_file"
-    chmod 600 "$key_file"
-    _secure_delete "$tmpfile"
+	ui_step "Writing new key to $key_file"
+	cp "$tmpfile" "$key_file"
+	chmod 600 "$key_file"
+	_secure_delete "$tmpfile"
 
-    ui_step "Re-encrypting in chezmoi"
-    chezmoi add --encrypt "$key_file"
+	ui_step "Re-encrypting in chezmoi"
+	chezmoi add --encrypt "$key_file"
 
-    local encrypted_file="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_${keyname}.key.age"
-    if [[ ! -f "$encrypted_file" ]]; then
-        ui_error "Encryption failed: $encrypted_file not found"
-        exit 1
-    fi
-    ui_success "Imported: $encrypted_file"
+	local encrypted_file="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_${keyname}.key.age"
+	if [[ ! -f "$encrypted_file" ]]; then
+		ui_error "Encryption failed: $encrypted_file not found"
+		exit 1
+	fi
+	ui_success "Imported: $encrypted_file"
 
-    ui_success "API key '$keyname' rotated"
+	ui_success "API key '$keyname' rotated"
 
-    ui_subtitle "NEXT STEPS"
-    ui_output "Commit the change:"
-    ui_output "  cd $CHEZMOI_SOURCE"
-    ui_output "  git add private_dot_keys/"
-    ui_output "  git commit -m 'Rotate API key: $keyname'"
-    ui_output "  git push"
-    ui_output "Delete backup after verifying the new key works:"
-    ui_output "  shred -u $backup_file"
+	ui_subtitle "NEXT STEPS"
+	ui_output "Commit the change:"
+	ui_output "  cd $CHEZMOI_SOURCE"
+	ui_output "  git add private_dot_keys/"
+	ui_output "  git commit -m 'Rotate API key: $keyname'"
+	ui_output "  git push"
+	ui_output "Delete backup after verifying the new key works:"
+	ui_output "  shred -u $backup_file"
 }
 
 # =============================================================================
@@ -328,149 +328,149 @@ cmd_api() {
 # =============================================================================
 
 cmd_dotfiles() {
-    _check_chezmoi
-    _check_encryption_key
+	_check_chezmoi
+	_check_encryption_key
 
-    ui_title "ROTATE DOTFILES MASTER AGE KEYPAIR"
+	ui_title "ROTATE DOTFILES MASTER AGE KEYPAIR"
 
-    ui_warning "This is a DESTRUCTIVE operation."
-    ui_info "All .age files will be re-encrypted with a new keypair."
-    ui_info "The old private key will be backed up locally but you MUST update Vaultwarden."
-    ui_spacer
-    ui_output "Type 'rotate dotfiles key' to confirm (anything else cancels):"
-    local typed_confirm
-    typed_confirm=$(gum input --placeholder "rotate dotfiles key")
-    if [[ "$typed_confirm" != "rotate dotfiles key" ]]; then
-        ui_info "Operation cancelled"
-        return 0
-    fi
+	ui_warning "This is a DESTRUCTIVE operation."
+	ui_info "All .age files will be re-encrypted with a new keypair."
+	ui_info "The old private key will be backed up locally but you MUST update Vaultwarden."
+	ui_spacer
+	ui_output "Type 'rotate dotfiles key' to confirm (anything else cancels):"
+	local typed_confirm
+	typed_confirm=$(gum input --placeholder "rotate dotfiles key")
+	if [[ "$typed_confirm" != "rotate dotfiles key" ]]; then
+		ui_info "Operation cancelled"
+		return 0
+	fi
 
-    # Prerequisites
-    if [[ ! -f "$CHEZMOI_LIVE_CONFIG" ]]; then
-        ui_error "Live chezmoi config not found at $CHEZMOI_LIVE_CONFIG"
-        ui_info "Ensure chezmoi is initialized: chezmoi init"
-        exit 1
-    fi
-    local template="$CHEZMOI_SOURCE/.chezmoi.yaml.tmpl"
-    local old_id="$KEYS_DIR/dotfiles.age.key"
-    local enc_dotfiles_key="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_dotfiles.age.key.age"
+	# Prerequisites
+	if [[ ! -f "$CHEZMOI_LIVE_CONFIG" ]]; then
+		ui_error "Live chezmoi config not found at $CHEZMOI_LIVE_CONFIG"
+		ui_info "Ensure chezmoi is initialized: chezmoi init"
+		exit 1
+	fi
+	local template="$CHEZMOI_SOURCE/.chezmoi.yaml.tmpl"
+	local old_id="$KEYS_DIR/dotfiles.age.key"
+	local enc_dotfiles_key="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_dotfiles.age.key.age"
 
-    # Step 1: Generate new post-quantum keypair (written to a fresh path)
-    ui_step "Generating new post-quantum age keypair"
-    local work_dir new_key_file
-    work_dir=$(mktemp -d)
-    new_key_file="$work_dir/key.txt"
+	# Step 1: Generate new post-quantum keypair (written to a fresh path)
+	ui_step "Generating new post-quantum age keypair"
+	local work_dir new_key_file
+	work_dir=$(mktemp -d)
+	new_key_file="$work_dir/key.txt"
 
-    if ! generate_pq_key "$new_key_file"; then
-        _secure_delete "$new_key_file"
-        rmdir "$work_dir" 2>/dev/null
-        exit 1
-    fi
+	if ! generate_pq_key "$new_key_file"; then
+		_secure_delete "$new_key_file"
+		rmdir "$work_dir" 2>/dev/null
+		exit 1
+	fi
 
-    local new_public_key
-    new_public_key=$(grep '^# public key:' "$new_key_file" | awk '{print $NF}')
+	local new_public_key
+	new_public_key=$(grep '^# public key:' "$new_key_file" | awk '{print $NF}')
 
-    # Step 2: Backup old private key
-    local timestamp backup_key backup_hash
-    timestamp=$(date +%Y%m%d-%H%M%S)
-    mkdir -p "$KEYS_DIR/backups"
-    backup_key="$KEYS_DIR/backups/dotfiles-${timestamp}.age.key"
-    ui_step "Backing up old private key"
-    cp "$old_id" "$backup_key"
-    chmod 600 "$backup_key"
-    backup_hash=$(sha256sum "$backup_key" | awk '{print $1}')
-    ui_success "Old key backed up: $backup_key"
-    ui_info "SHA256: $backup_hash"
+	# Step 2: Backup old private key
+	local timestamp backup_key backup_hash
+	timestamp=$(date +%Y%m%d-%H%M%S)
+	mkdir -p "$KEYS_DIR/backups"
+	backup_key="$KEYS_DIR/backups/dotfiles-${timestamp}.age.key"
+	ui_step "Backing up old private key"
+	cp "$old_id" "$backup_key"
+	chmod 600 "$backup_key"
+	backup_hash=$(sha256sum "$backup_key" | awk '{print $1}')
+	ui_success "Old key backed up: $backup_key"
+	ui_info "SHA256: $backup_hash"
 
-    # Ciphertext backups of the source tree (rollback), and the old recipient
-    local cipher_backup old_public_key
-    cipher_backup=$(mktemp -d)
-    old_public_key=$(grep -E '^[[:space:]]*recipient:' "$CHEZMOI_LIVE_CONFIG" | awk '{print $2}' | tr -d '"')
-    ui_info "Old recipient: ${old_public_key:0:16}…"
+	# Ciphertext backups of the source tree (rollback), and the old recipient
+	local cipher_backup old_public_key
+	cipher_backup=$(mktemp -d)
+	old_public_key=$(grep -E '^[[:space:]]*recipient:' "$CHEZMOI_LIVE_CONFIG" | awk '{print $2}' | tr -d '"')
+	ui_info "Old recipient: ${old_public_key:0:16}…"
 
-    _rollback() {
-        ui_warning "Rolling back"
-        restore_tree "$CHEZMOI_SOURCE" "$cipher_backup"
-        cp -p "$backup_key" "$old_id"
-        set_recipient "$CHEZMOI_LIVE_CONFIG" "$old_public_key"
-        set_recipient "$template" "$old_public_key"
-        _secure_delete "$new_key_file"
-        rmdir "$work_dir" 2>/dev/null
-        ui_error "Rotation aborted. Source ciphertexts, key and recipient restored (backup: $cipher_backup)."
-        exit 1
-    }
+	_rollback() {
+		ui_warning "Rolling back"
+		restore_tree "$CHEZMOI_SOURCE" "$cipher_backup"
+		cp -p "$backup_key" "$old_id"
+		set_recipient "$CHEZMOI_LIVE_CONFIG" "$old_public_key"
+		set_recipient "$template" "$old_public_key"
+		_secure_delete "$new_key_file"
+		rmdir "$work_dir" 2>/dev/null
+		ui_error "Rotation aborted. Source ciphertexts, key and recipient restored (backup: $cipher_backup)."
+		exit 1
+	}
 
-    # Step 3: Re-encrypt every tracked .age file in the SOURCE tree (not live targets)
-    ui_step "Re-encrypting source files to the new recipient"
-    if ! reencrypt_tree "$CHEZMOI_SOURCE" "$old_id" "$new_public_key" "$cipher_backup"; then
-        _secure_delete "$new_key_file"
-        rmdir "$work_dir" 2>/dev/null
-        ui_error "Rotation aborted before any key change. Source ciphertexts restored."
-        exit 1
-    fi
+	# Step 3: Re-encrypt every tracked .age file in the SOURCE tree (not live targets)
+	ui_step "Re-encrypting source files to the new recipient"
+	if ! reencrypt_tree "$CHEZMOI_SOURCE" "$old_id" "$new_public_key" "$cipher_backup"; then
+		_secure_delete "$new_key_file"
+		rmdir "$work_dir" 2>/dev/null
+		ui_error "Rotation aborted before any key change. Source ciphertexts restored."
+		exit 1
+	fi
 
-    # Step 4: Re-wrap the dotfiles private key itself (new key, new recipient)
-    ui_step "Re-encrypting dotfiles private key"
-    mkdir -p "$cipher_backup/private_dot_keys"
-    cp -p "$enc_dotfiles_key" "$cipher_backup/private_dot_keys/"
-    if ! rage -e -r "$new_public_key" -o "$enc_dotfiles_key.new" "$new_key_file" \
-        || [[ ! -s "$enc_dotfiles_key.new" ]]; then
-        rm -f "$enc_dotfiles_key.new"
-        _rollback
-    fi
-    mv -f "$enc_dotfiles_key.new" "$enc_dotfiles_key"
+	# Step 4: Re-wrap the dotfiles private key itself (new key, new recipient)
+	ui_step "Re-encrypting dotfiles private key"
+	mkdir -p "$cipher_backup/private_dot_keys"
+	cp -p "$enc_dotfiles_key" "$cipher_backup/private_dot_keys/"
+	if ! rage -e -r "$new_public_key" -o "$enc_dotfiles_key.new" "$new_key_file" ||
+		[[ ! -s "$enc_dotfiles_key.new" ]]; then
+		rm -f "$enc_dotfiles_key.new"
+		_rollback
+	fi
+	mv -f "$enc_dotfiles_key.new" "$enc_dotfiles_key"
 
-    # Step 5: Install new private key + recipient (live config and source template)
-    ui_step "Installing new private key and recipient"
-    cp "$new_key_file" "$old_id"
-    chmod 600 "$old_id"
-    set_recipient "$CHEZMOI_LIVE_CONFIG" "$new_public_key"
-    set_recipient "$template" "$new_public_key"
-    if [[ $(grep -c "recipient: \"$new_public_key\"" "$template") -ne 1 ]]; then
-        ui_error "Template recipient edit did not apply exactly once"
-        _rollback
-    fi
+	# Step 5: Install new private key + recipient (live config and source template)
+	ui_step "Installing new private key and recipient"
+	cp "$new_key_file" "$old_id"
+	chmod 600 "$old_id"
+	set_recipient "$CHEZMOI_LIVE_CONFIG" "$new_public_key"
+	set_recipient "$template" "$new_public_key"
+	if [[ $(grep -c "recipient: \"$new_public_key\"" "$template") -ne 1 ]]; then
+		ui_error "Template recipient edit did not apply exactly once"
+		_rollback
+	fi
 
-    # Step 6: Verify — header stanzas, then a real decrypt that refuses legacy keys
-    ui_step "Verifying post-quantum headers"
-    verify_pq_tree "$CHEZMOI_SOURCE" || _rollback
-    ui_step "Verifying decryption (AGE_PQC_REQUIRED=YES chezmoi diff)"
-    local diff_out
-    if ! diff_out=$(AGE_PQC_REQUIRED=YES chezmoi diff 2>&1); then
-        ui_error "chezmoi diff failed under AGE_PQC_REQUIRED=YES"
-        ui_output "$diff_out"
-        _rollback
-    fi
-    if [[ -n "$diff_out" ]]; then
-        ui_warning "chezmoi diff is not empty — review for pre-existing drift:"
-        ui_output "$diff_out"
-    fi
+	# Step 6: Verify — header stanzas, then a real decrypt that refuses legacy keys
+	ui_step "Verifying post-quantum headers"
+	verify_pq_tree "$CHEZMOI_SOURCE" || _rollback
+	ui_step "Verifying decryption (AGE_PQC_REQUIRED=YES chezmoi diff)"
+	local diff_out
+	if ! diff_out=$(AGE_PQC_REQUIRED=YES chezmoi diff 2>&1); then
+		ui_error "chezmoi diff failed under AGE_PQC_REQUIRED=YES"
+		ui_output "$diff_out"
+		_rollback
+	fi
+	if [[ -n "$diff_out" ]]; then
+		ui_warning "chezmoi diff is not empty — review for pre-existing drift:"
+		ui_output "$diff_out"
+	fi
 
-    # Step 7: Clean up
-    _secure_delete "$new_key_file"
-    rmdir "$work_dir" 2>/dev/null
-    rm -rf "$cipher_backup"
+	# Step 7: Clean up
+	_secure_delete "$new_key_file"
+	rmdir "$work_dir" 2>/dev/null
+	rm -rf "$cipher_backup"
 
-    ui_success "Dotfiles keypair rotation complete (post-quantum)"
+	ui_success "Dotfiles keypair rotation complete (post-quantum)"
 
-    ui_subtitle "CRITICAL NEXT STEPS"
-    ui_output "1. Update Vaultwarden with new private key:"
-    ui_output "   rbw edit dotfiles-key"
-    ui_output "   (paste the contents of $KEYS_DIR/dotfiles.age.key)"
-    ui_spacer
-    ui_output "2. Commit changes:"
-    ui_output "   cd $CHEZMOI_SOURCE"
-    ui_output "   git add .chezmoi.yaml.tmpl private_dot_keys/ private_dot_ssh/ private_dot_local/share/backups/"
-    ui_output "   git commit -m 'Rotate dotfiles master age keypair to post-quantum'"
-    ui_output "   git push"
-    ui_spacer
-    ui_output "3. On other machines (rage >= 0.13 required):"
-    ui_output "   rbw sync && rbw get dotfiles-key > ~/.keys/dotfiles.age.key"
-    ui_output "   chezmoi init && chezmoi diff"
-    ui_spacer
-    ui_warning "Old key backup: $backup_key (SHA256: $backup_hash)"
-    ui_output "Delete backup after verifying everything works:"
-    ui_output "  shred -u $backup_key"
+	ui_subtitle "CRITICAL NEXT STEPS"
+	ui_output "1. Update Vaultwarden with new private key:"
+	ui_output "   rbw edit dotfiles-key"
+	ui_output "   (paste the contents of $KEYS_DIR/dotfiles.age.key)"
+	ui_spacer
+	ui_output "2. Commit changes:"
+	ui_output "   cd $CHEZMOI_SOURCE"
+	ui_output "   git add .chezmoi.yaml.tmpl private_dot_keys/ private_dot_ssh/ private_dot_local/share/backups/"
+	ui_output "   git commit -m 'Rotate dotfiles master age keypair to post-quantum'"
+	ui_output "   git push"
+	ui_spacer
+	ui_output "3. On other machines (rage >= 0.13 required):"
+	ui_output "   rbw sync && rbw get dotfiles-key > ~/.keys/dotfiles.age.key"
+	ui_output "   chezmoi init && chezmoi diff"
+	ui_spacer
+	ui_warning "Old key backup: $backup_key (SHA256: $backup_hash)"
+	ui_output "Delete backup after verifying everything works:"
+	ui_output "  shred -u $backup_key"
 }
 
 # =============================================================================
@@ -478,117 +478,117 @@ cmd_dotfiles() {
 # =============================================================================
 
 cmd_restic() {
-    _check_chezmoi
-    _check_encryption_key
+	_check_chezmoi
+	_check_encryption_key
 
-    ui_title "ROTATE RESTIC BACKUP PASSWORD"
+	ui_title "ROTATE RESTIC BACKUP PASSWORD"
 
-    # Validate repo exists
-    if [[ ! -d "$RESTIC_REPO" ]]; then
-        ui_error "Restic repository not found: $RESTIC_REPO"
-        ui_info "Initialize with: home-backup init"
-        exit 1
-    fi
+	# Validate repo exists
+	if [[ ! -d "$RESTIC_REPO" ]]; then
+		ui_error "Restic repository not found: $RESTIC_REPO"
+		ui_info "Initialize with: home-backup init"
+		exit 1
+	fi
 
-    if [[ ! -f "$RESTIC_PASSWORD_FILE" ]]; then
-        ui_error "Password file not found: $RESTIC_PASSWORD_FILE"
-        ui_info "Initialize with: home-backup init"
-        exit 1
-    fi
+	if [[ ! -f "$RESTIC_PASSWORD_FILE" ]]; then
+		ui_error "Password file not found: $RESTIC_PASSWORD_FILE"
+		ui_info "Initialize with: home-backup init"
+		exit 1
+	fi
 
-    if ! command -v restic >/dev/null 2>&1; then
-        ui_error "restic not found — install with: sudo pacman -S restic"
-        exit 1
-    fi
+	if ! command -v restic >/dev/null 2>&1; then
+		ui_error "restic not found — install with: sudo pacman -S restic"
+		exit 1
+	fi
 
-    ui_key_value \
-        "Repository" "$RESTIC_REPO" \
-        "Password File" "$RESTIC_PASSWORD_FILE"
+	ui_key_value \
+		"Repository" "$RESTIC_REPO" \
+		"Password File" "$RESTIC_PASSWORD_FILE"
 
-    if ! ui_confirm "Rotate restic backup password?"; then
-        ui_info "Operation cancelled"
-        return 0
-    fi
+	if ! ui_confirm "Rotate restic backup password?"; then
+		ui_info "Operation cancelled"
+		return 0
+	fi
 
-    # Get new password
-    local new_password
-    new_password=$(ui_password "New backup password")
-    if [[ -z "$new_password" ]]; then
-        ui_error "Password cannot be empty"
-        exit 1
-    fi
+	# Get new password
+	local new_password
+	new_password=$(ui_password "New backup password")
+	if [[ -z "$new_password" ]]; then
+		ui_error "Password cannot be empty"
+		exit 1
+	fi
 
-    local confirm_password
-    confirm_password=$(ui_password "Confirm backup password")
-    if [[ "$new_password" != "$confirm_password" ]]; then
-        ui_error "Passwords do not match"
-        exit 1
-    fi
+	local confirm_password
+	confirm_password=$(ui_password "Confirm backup password")
+	if [[ "$new_password" != "$confirm_password" ]]; then
+		ui_error "Passwords do not match"
+		exit 1
+	fi
 
-    # Write new password to temp file
-    local tmpfile
-    tmpfile=$(mktemp)
-    chmod 600 "$tmpfile"
-    printf '%s' "$new_password" > "$tmpfile"
+	# Write new password to temp file
+	local tmpfile
+	tmpfile=$(mktemp)
+	chmod 600 "$tmpfile"
+	printf '%s' "$new_password" >"$tmpfile"
 
-    # Re-key the repository
-    ui_step "Re-keying restic repository"
-    if ! restic \
-        --repo "$RESTIC_REPO" \
-        --password-file "$RESTIC_PASSWORD_FILE" \
-        key passwd \
-        --new-password-file "$tmpfile"; then
-        _secure_delete "$tmpfile"
-        ui_error "Failed to re-key repository"
-        exit 1
-    fi
+	# Re-key the repository
+	ui_step "Re-keying restic repository"
+	if ! restic \
+		--repo "$RESTIC_REPO" \
+		--password-file "$RESTIC_PASSWORD_FILE" \
+		key passwd \
+		--new-password-file "$tmpfile"; then
+		_secure_delete "$tmpfile"
+		ui_error "Failed to re-key repository"
+		exit 1
+	fi
 
-    # Update password file
-    ui_step "Updating password file"
-    cp "$tmpfile" "$RESTIC_PASSWORD_FILE"
-    chmod 600 "$RESTIC_PASSWORD_FILE"
-    _secure_delete "$tmpfile"
+	# Update password file
+	ui_step "Updating password file"
+	cp "$tmpfile" "$RESTIC_PASSWORD_FILE"
+	chmod 600 "$RESTIC_PASSWORD_FILE"
+	_secure_delete "$tmpfile"
 
-    # Re-encrypt in chezmoi
-    if grep -q "\.local/share/backups/.restic-password" <<<"$(chezmoi managed 2>/dev/null)"; then
-        ui_step "Re-encrypting password in chezmoi"
-        local encrypted_restic
-        encrypted_restic=$(chezmoi source-path "$RESTIC_PASSWORD_FILE" 2>/dev/null || true)
+	# Re-encrypt in chezmoi
+	if grep -q "\.local/share/backups/.restic-password" <<<"$(chezmoi managed 2>/dev/null)"; then
+		ui_step "Re-encrypting password in chezmoi"
+		local encrypted_restic
+		encrypted_restic=$(chezmoi source-path "$RESTIC_PASSWORD_FILE" 2>/dev/null || true)
 
-        chezmoi add --encrypt "$RESTIC_PASSWORD_FILE"
+		chezmoi add --encrypt "$RESTIC_PASSWORD_FILE"
 
-        # The 0600 file re-adds as encrypted_private_*, beside the prefix-free source; fold it back
-        local readded="${encrypted_restic%/*}/encrypted_private_${encrypted_restic##*/encrypted_}"
-        if [[ -n "$encrypted_restic" ]] && [[ -f "$readded" ]]; then
-            mv -f "$readded" "$encrypted_restic"
-        fi
-        if [[ -n "$encrypted_restic" ]] && [[ ! -f "$encrypted_restic" ]]; then
-            ui_error "Restic password encryption failed: $encrypted_restic not found"
-            exit 1
-        fi
-        [[ -n "$encrypted_restic" ]] && ui_success "Imported: $encrypted_restic"
-    else
-        ui_info "Password file not tracked in chezmoi — skipping chezmoi add"
-    fi
+		# The 0600 file re-adds as encrypted_private_*, beside the prefix-free source; fold it back
+		local readded="${encrypted_restic%/*}/encrypted_private_${encrypted_restic##*/encrypted_}"
+		if [[ -n "$encrypted_restic" ]] && [[ -f "$readded" ]]; then
+			mv -f "$readded" "$encrypted_restic"
+		fi
+		if [[ -n "$encrypted_restic" ]] && [[ ! -f "$encrypted_restic" ]]; then
+			ui_error "Restic password encryption failed: $encrypted_restic not found"
+			exit 1
+		fi
+		[[ -n "$encrypted_restic" ]] && ui_success "Imported: $encrypted_restic"
+	else
+		ui_info "Password file not tracked in chezmoi — skipping chezmoi add"
+	fi
 
-    ui_success "Restic backup password rotated"
+	ui_success "Restic backup password rotated"
 
-    # Verify new password works
-    ui_step "Verifying repository access with new password"
-    if restic --repo "$RESTIC_REPO" --password-file "$RESTIC_PASSWORD_FILE" snapshots --quiet >/dev/null 2>&1; then
-        ui_success "Repository access verified"
-    else
-        ui_error "Repository verification failed — check the password manually"
-        ui_output "  restic -r $RESTIC_REPO --password-file $RESTIC_PASSWORD_FILE snapshots"
-        exit 1
-    fi
+	# Verify new password works
+	ui_step "Verifying repository access with new password"
+	if restic --repo "$RESTIC_REPO" --password-file "$RESTIC_PASSWORD_FILE" snapshots --quiet >/dev/null 2>&1; then
+		ui_success "Repository access verified"
+	else
+		ui_error "Repository verification failed — check the password manually"
+		ui_output "  restic -r $RESTIC_REPO --password-file $RESTIC_PASSWORD_FILE snapshots"
+		exit 1
+	fi
 
-    ui_subtitle "NEXT STEPS"
-    ui_output "Commit the change:"
-    ui_output "  cd $CHEZMOI_SOURCE"
-    ui_output "  git add private_dot_local/share/backups/"
-    ui_output "  git commit -m 'Rotate restic backup password'"
-    ui_output "  git push"
+	ui_subtitle "NEXT STEPS"
+	ui_output "Commit the change:"
+	ui_output "  cd $CHEZMOI_SOURCE"
+	ui_output "  git add private_dot_local/share/backups/"
+	ui_output "  git commit -m 'Rotate restic backup password'"
+	ui_output "  git push"
 }
 
 # =============================================================================
@@ -601,7 +601,7 @@ cmd_restic() {
 
 # _ovh_entries <config.toml>: names of the age-encrypted env entries
 _ovh_entries() {
-    python3 -I - "$1" <<'PY'
+	python3 -I - "$1" <<'PY'
 import sys, tomllib
 
 with open(sys.argv[1], "rb") as handle:
@@ -619,180 +619,180 @@ PY
 
 # _ovh_env <dir>: decrypted env as JSON. stderr is dropped: mise can echo values.
 _ovh_env() {
-    MISE_TRUSTED_CONFIG_PATHS="$OVH_WORK:$OVH_INFRA_DIR" mise -C "$1" env --json 2>/dev/null
+	MISE_TRUSTED_CONFIG_PATHS="$OVH_WORK:$OVH_INFRA_DIR" mise -C "$1" env --json 2>/dev/null
 }
 
 # _ovh_differs <old_json> <new_json> <name>...: print names whose value changed
 _ovh_differs() {
-    # gum-ui assigns globals "before"/"after": never use those names here
-    local old_env="$1" new_env="$2" name a b bad=0
-    shift 2
-    for name in "$@"; do
-        a=$(printf '%s' "$old_env" | jq -c --arg k "$name" '.[$k]')
-        b=$(printf '%s' "$new_env" | jq -c --arg k "$name" '.[$k]')
-        if [[ "$a" != "$b" ]]; then
-            ui_warning "Value differs: $name"
-            bad=1
-        fi
-    done
-    [[ $bad -eq 1 ]]
+	# gum-ui assigns globals "before"/"after": never use those names here
+	local old_env="$1" new_env="$2" name a b bad=0
+	shift 2
+	for name in "$@"; do
+		a=$(printf '%s' "$old_env" | jq -c --arg k "$name" '.[$k]')
+		b=$(printf '%s' "$new_env" | jq -c --arg k "$name" '.[$k]')
+		if [[ "$a" != "$b" ]]; then
+			ui_warning "Value differs: $name"
+			bad=1
+		fi
+	done
+	[[ $bad -eq 1 ]]
 }
 
 _ovh_stage_settings() {
-    printf '[settings]\nage.key_file = "%s"\nage.strict = true\n' "$1" > "$OVH_WORK/stage/.mise/config.local.toml"
+	printf '[settings]\nage.key_file = "%s"\nage.strict = true\n' "$1" >"$OVH_WORK/stage/.mise/config.local.toml"
 }
 
 _ovh_cleanup() {
-    [[ -f "$OVH_WORK/new.key" ]] && _secure_delete "$OVH_WORK/new.key"
-    rm -rf "$OVH_WORK"
+	[[ -f "$OVH_WORK/new.key" ]] && _secure_delete "$OVH_WORK/new.key"
+	rm -rf "$OVH_WORK"
 }
 
 # Put back the three files changed by the install step
 _ovh_rollback() {
-    trap '' INT TERM HUP
-    ui_warning "Rolling back"
-    if cp "$OVH_BACKUP" "$OVH_ID" \
-        && cp "$OVH_WORK/config.toml.orig" "$OVH_CONFIG" \
-        && cp "$OVH_WORK/identity.age.orig" "$OVH_CIPHER"; then
-        ui_error "Rotation aborted. Identity, config.toml and chezmoi source restored."
-    else
-        ui_error "Restore FAILED — old identity: $OVH_BACKUP; restore both repos from git"
-    fi
-    exit 1
+	trap '' INT TERM HUP
+	ui_warning "Rolling back"
+	if cp "$OVH_BACKUP" "$OVH_ID" &&
+		cp "$OVH_WORK/config.toml.orig" "$OVH_CONFIG" &&
+		cp "$OVH_WORK/identity.age.orig" "$OVH_CIPHER"; then
+		ui_error "Rotation aborted. Identity, config.toml and chezmoi source restored."
+	else
+		ui_error "Restore FAILED — old identity: $OVH_BACKUP; restore both repos from git"
+	fi
+	exit 1
 }
 
 cmd_ovh_infrastructure() {
-    local tool
-    for tool in chezmoi mise jq python3 git rage-keygen; do
-        if ! command -v "$tool" >/dev/null 2>&1; then
-            ui_error "$tool not found"
-            exit 1
-        fi
-    done
+	local tool
+	for tool in chezmoi mise jq python3 git rage-keygen; do
+		if ! command -v "$tool" >/dev/null 2>&1; then
+			ui_error "$tool not found"
+			exit 1
+		fi
+	done
 
-    OVH_ID="$KEYS_DIR/ovh-infrastructure.age.key"
-    OVH_CONFIG="$OVH_INFRA_DIR/.mise/config.toml"
-    OVH_CIPHER="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_ovh-infrastructure.age.key.age"
+	OVH_ID="$KEYS_DIR/ovh-infrastructure.age.key"
+	OVH_CONFIG="$OVH_INFRA_DIR/.mise/config.toml"
+	OVH_CIPHER="$CHEZMOI_SOURCE/private_dot_keys/encrypted_private_ovh-infrastructure.age.key.age"
 
-    local file
-    for file in "$OVH_ID" "$OVH_CONFIG" "$OVH_CIPHER"; do
-        if [[ ! -f "$file" ]]; then
-            ui_error "Not found: $file"
-            exit 1
-        fi
-    done
+	local file
+	for file in "$OVH_ID" "$OVH_CONFIG" "$OVH_CIPHER"; do
+		if [[ ! -f "$file" ]]; then
+			ui_error "Not found: $file"
+			exit 1
+		fi
+	done
 
-    local dirty
-    if ! dirty=$(git -C "$OVH_INFRA_DIR" status --porcelain -- .mise/config.toml) || [[ -n "$dirty" ]]; then
-        ui_error "$OVH_CONFIG has uncommitted changes (or $OVH_INFRA_DIR is not a git repo)"
-        exit 1
-    fi
+	local dirty
+	if ! dirty=$(git -C "$OVH_INFRA_DIR" status --porcelain -- .mise/config.toml) || [[ -n "$dirty" ]]; then
+		ui_error "$OVH_CONFIG has uncommitted changes (or $OVH_INFRA_DIR is not a git repo)"
+		exit 1
+	fi
 
-    local key_setting
-    key_setting=$(mise -C "$OVH_INFRA_DIR" settings get age.key_file 2>/dev/null)
-    key_setting="${key_setting/#\~/$HOME}"
-    if [[ "$key_setting" != "$OVH_ID" ]]; then
-        ui_error "ovh-infra age.key_file is '${key_setting:-unset}', expected $OVH_ID"
-        ui_info "Set it in $OVH_INFRA_DIR/.mise/config.local.toml"
-        exit 1
-    fi
+	local key_setting
+	key_setting=$(mise -C "$OVH_INFRA_DIR" settings get age.key_file 2>/dev/null)
+	key_setting="${key_setting/#\~/$HOME}"
+	if [[ "$key_setting" != "$OVH_ID" ]]; then
+		ui_error "ovh-infra age.key_file is '${key_setting:-unset}', expected $OVH_ID"
+		ui_info "Set it in $OVH_INFRA_DIR/.mise/config.local.toml"
+		exit 1
+	fi
 
-    OVH_WORK=$(mktemp -d) || exit 1
-    trap _ovh_cleanup EXIT
-    mkdir -p "$OVH_WORK/stage/.mise"
-    local stage="$OVH_WORK/stage" staged="$OVH_WORK/stage/.mise/config.toml"
-    cp "$OVH_CONFIG" "$staged"
+	OVH_WORK=$(mktemp -d) || exit 1
+	trap _ovh_cleanup EXIT
+	mkdir -p "$OVH_WORK/stage/.mise"
+	local stage="$OVH_WORK/stage" staged="$OVH_WORK/stage/.mise/config.toml"
+	cp "$OVH_CONFIG" "$staged"
 
-    local entries names=()
-    if ! entries=$(_ovh_entries "$staged") || [[ -z "$entries" ]]; then
-        ui_error "No usable age entries in $OVH_CONFIG"
-        exit 1
-    fi
-    mapfile -t names <<<"$entries"
+	local entries names=()
+	if ! entries=$(_ovh_entries "$staged") || [[ -z "$entries" ]]; then
+		ui_error "No usable age entries in $OVH_CONFIG"
+		exit 1
+	fi
+	mapfile -t names <<<"$entries"
 
-    ui_title "ROTATE OVH-INFRA AGE IDENTITY"
-    ui_key_value "Identity" "$OVH_ID"
-    ui_key_value "Secrets" "${#names[@]} in $OVH_CONFIG"
-    if ! ui_confirm "Generate a new identity and re-encrypt these secrets?"; then
-        ui_info "Operation cancelled"
-        return 0
-    fi
+	ui_title "ROTATE OVH-INFRA AGE IDENTITY"
+	ui_key_value "Identity" "$OVH_ID"
+	ui_key_value "Secrets" "${#names[@]} in $OVH_CONFIG"
+	if ! ui_confirm "Generate a new identity and re-encrypt these secrets?"; then
+		ui_info "Operation cancelled"
+		return 0
+	fi
 
-    ui_step "Decrypting current values (in memory only)"
-    local old_env new_env name
-    _ovh_stage_settings "$OVH_ID"
-    if ! old_env=$(_ovh_env "$stage"); then
-        ui_error "Cannot decrypt with the current identity (check: mise -C $OVH_INFRA_DIR env >/dev/null)"
-        exit 1
-    fi
-    for name in "${names[@]}"; do
-        if ! printf '%s' "$old_env" | jq -e --arg k "$name" '.[$k] | type == "string"' >/dev/null; then
-            ui_error "No decrypted value for $name"
-            exit 1
-        fi
-    done
+	ui_step "Decrypting current values (in memory only)"
+	local old_env new_env name
+	_ovh_stage_settings "$OVH_ID"
+	if ! old_env=$(_ovh_env "$stage"); then
+		ui_error "Cannot decrypt with the current identity (check: mise -C $OVH_INFRA_DIR env >/dev/null)"
+		exit 1
+	fi
+	for name in "${names[@]}"; do
+		if ! printf '%s' "$old_env" | jq -e --arg k "$name" '.[$k] | type == "string"' >/dev/null; then
+			ui_error "No decrypted value for $name"
+			exit 1
+		fi
+	done
 
-    ui_step "Generating new post-quantum age keypair"
-    local new_id="$OVH_WORK/new.key"
-    generate_pq_key "$new_id" || exit 1
+	ui_step "Generating new post-quantum age keypair"
+	local new_id="$OVH_WORK/new.key"
+	generate_pq_key "$new_id" || exit 1
 
-    ui_step "Re-encrypting ${#names[@]} values on a staged copy"
-    for name in "${names[@]}"; do
-        # mise strips one trailing newline from stdin, so always add one
-        if ! (
-            set -o pipefail
-            printf '%s' "$old_env" | jq -j --arg k "$name" '.[$k] + "\n"' \
-                | MISE_TRUSTED_CONFIG_PATHS="$OVH_WORK" mise -C "$OVH_WORK" set \
-                    --age-encrypt --age-key-file "$new_id" --file "$staged" --stdin "$name"
-        ); then
-            ui_error "Failed to re-encrypt $name — nothing changed"
-            exit 1
-        fi
-    done
+	ui_step "Re-encrypting ${#names[@]} values on a staged copy"
+	for name in "${names[@]}"; do
+		# mise strips one trailing newline from stdin, so always add one
+		if ! (
+			set -o pipefail
+			printf '%s' "$old_env" | jq -j --arg k "$name" '.[$k] + "\n"' |
+				MISE_TRUSTED_CONFIG_PATHS="$OVH_WORK" mise -C "$OVH_WORK" set \
+					--age-encrypt --age-key-file "$new_id" --file "$staged" --stdin "$name"
+		); then
+			ui_error "Failed to re-encrypt $name — nothing changed"
+			exit 1
+		fi
+	done
 
-    ui_step "Verifying the staged copy with the new identity"
-    _ovh_stage_settings "$new_id"
-    if ! new_env=$(_ovh_env "$stage") || _ovh_differs "$old_env" "$new_env" "${names[@]}"; then
-        ui_error "Staged verification failed — nothing changed"
-        exit 1
-    fi
+	ui_step "Verifying the staged copy with the new identity"
+	_ovh_stage_settings "$new_id"
+	if ! new_env=$(_ovh_env "$stage") || _ovh_differs "$old_env" "$new_env" "${names[@]}"; then
+		ui_error "Staged verification failed — nothing changed"
+		exit 1
+	fi
 
-    ui_step "Installing new identity and config"
-    mkdir -p "$KEYS_DIR/backups"
-    OVH_BACKUP="$KEYS_DIR/backups/ovh-infrastructure-$(date +%Y%m%d-%H%M%S).age.key"
-    if ! cp -p "$OVH_ID" "$OVH_BACKUP" \
-        || ! cp "$OVH_CONFIG" "$OVH_WORK/config.toml.orig" \
-        || ! cp "$OVH_CIPHER" "$OVH_WORK/identity.age.orig"; then
-        ui_error "Backup failed — nothing changed"
-        exit 1
-    fi
-    trap _ovh_rollback INT TERM HUP
-    cp "$new_id" "$OVH_ID" || _ovh_rollback
-    cp "$staged" "$OVH_CONFIG" || _ovh_rollback
+	ui_step "Installing new identity and config"
+	mkdir -p "$KEYS_DIR/backups"
+	OVH_BACKUP="$KEYS_DIR/backups/ovh-infrastructure-$(date +%Y%m%d-%H%M%S).age.key"
+	if ! cp -p "$OVH_ID" "$OVH_BACKUP" ||
+		! cp "$OVH_CONFIG" "$OVH_WORK/config.toml.orig" ||
+		! cp "$OVH_CIPHER" "$OVH_WORK/identity.age.orig"; then
+		ui_error "Backup failed — nothing changed"
+		exit 1
+	fi
+	trap _ovh_rollback INT TERM HUP
+	cp "$new_id" "$OVH_ID" || _ovh_rollback
+	cp "$staged" "$OVH_CONFIG" || _ovh_rollback
 
-    chezmoi add --encrypt "$OVH_ID" || _ovh_rollback
-    if [[ ! -s "$OVH_CIPHER" ]] || cmp -s "$OVH_CIPHER" "$OVH_WORK/identity.age.orig"; then
-        ui_warning "chezmoi did not update $OVH_CIPHER"
-        _ovh_rollback
-    fi
+	chezmoi add --encrypt "$OVH_ID" || _ovh_rollback
+	if [[ ! -s "$OVH_CIPHER" ]] || cmp -s "$OVH_CIPHER" "$OVH_WORK/identity.age.orig"; then
+		ui_warning "chezmoi did not update $OVH_CIPHER"
+		_ovh_rollback
+	fi
 
-    if ! new_env=$(_ovh_env "$OVH_INFRA_DIR") || _ovh_differs "$old_env" "$new_env" "${names[@]}"; then
-        _ovh_rollback
-    fi
-    trap - INT TERM HUP
+	if ! new_env=$(_ovh_env "$OVH_INFRA_DIR") || _ovh_differs "$old_env" "$new_env" "${names[@]}"; then
+		_ovh_rollback
+	fi
+	trap - INT TERM HUP
 
-    ui_success "ovh-infrastructure identity rotated (${#names[@]} secrets re-encrypted)"
+	ui_success "ovh-infrastructure identity rotated (${#names[@]} secrets re-encrypted)"
 
-    ui_subtitle "NEXT STEPS"
-    ui_output "1. Commit both repos:"
-    ui_output "   $CHEZMOI_SOURCE: private_dot_keys/"
-    ui_output "   $OVH_INFRA_DIR: .mise/config.toml"
-    ui_output "2. Other machines: pull both, chezmoi apply, mise >= 2026.12.2"
-    ui_output "3. Update any external backup of the identity"
-    ui_spacer
-    ui_warning "Git history stays readable with the old identity; if it leaked, change the secrets too"
-    ui_output "Delete the old identity once verified:"
-    ui_output "  shred -u $OVH_BACKUP"
+	ui_subtitle "NEXT STEPS"
+	ui_output "1. Commit both repos:"
+	ui_output "   $CHEZMOI_SOURCE: private_dot_keys/"
+	ui_output "   $OVH_INFRA_DIR: .mise/config.toml"
+	ui_output "2. Other machines: pull both, chezmoi apply, mise >= 2026.12.2"
+	ui_output "3. Update any external backup of the identity"
+	ui_spacer
+	ui_warning "Git history stays readable with the old identity; if it leaked, change the secrets too"
+	ui_output "Delete the old identity once verified:"
+	ui_output "  shred -u $OVH_BACKUP"
 }
 
 # =============================================================================
@@ -800,20 +800,20 @@ cmd_ovh_infrastructure() {
 # =============================================================================
 
 cmd_gen() {
-    case "${1:-}" in
-        dotfiles) cmd_dotfiles ;;
-        restic) cmd_restic ;;
-        ovh-infrastructure) cmd_ovh_infrastructure ;;
-        ringstone-*)
-            ui_error "'$1' is shared with other engineers and CI — not rotatable here"
-            exit 1
-            ;;
-        *)
-            ui_error "Usage: rotate-age-key gen <name>"
-            ui_list "Generated keys:" dotfiles restic ovh-infrastructure
-            exit 1
-            ;;
-    esac
+	case "${1:-}" in
+	dotfiles) cmd_dotfiles ;;
+	restic) cmd_restic ;;
+	ovh-infrastructure) cmd_ovh_infrastructure ;;
+	ringstone-*)
+		ui_error "'$1' is shared with other engineers and CI — not rotatable here"
+		exit 1
+		;;
+	*)
+		ui_error "Usage: rotate-age-key gen <name>"
+		ui_list "Generated keys:" dotfiles restic ovh-infrastructure
+		exit 1
+		;;
+	esac
 }
 
 # =============================================================================
@@ -821,17 +821,17 @@ cmd_gen() {
 # =============================================================================
 
 _show_usage() {
-    ui_title "rotate-age-key <subcommand> [args]"
-    ui_list "Subcommands:" \
-        "list                     List keys by category" \
-        "api <name>               API key: store a new value from the provider" \
-        "gen dotfiles             Generated: master age keypair (re-encrypts all .age files)" \
-        "gen restic               Generated: restic backup password + re-key repository" \
-        "gen ovh-infrastructure   Generated: ovh-infra age identity (re-encrypts its mise secrets)"
-    ui_list "Examples:" \
-        "rotate-age-key list" \
-        "rotate-age-key api anthropic" \
-        "rotate-age-key gen dotfiles"
+	ui_title "rotate-age-key <subcommand> [args]"
+	ui_list "Subcommands:" \
+		"list                     List keys by category" \
+		"api <name>               API key: store a new value from the provider" \
+		"gen dotfiles             Generated: master age keypair (re-encrypts all .age files)" \
+		"gen restic               Generated: restic backup password + re-key repository" \
+		"gen ovh-infrastructure   Generated: ovh-infra age identity (re-encrypts its mise secrets)"
+	ui_list "Examples:" \
+		"rotate-age-key list" \
+		"rotate-age-key api anthropic" \
+		"rotate-age-key gen dotfiles"
 }
 
 # =============================================================================
@@ -839,35 +839,35 @@ _show_usage() {
 # =============================================================================
 
 rotate_age_key() {
-    local subcommand="${1:-}"
+	local subcommand="${1:-}"
 
-    case "$subcommand" in
-        "")
-            _show_usage
-            cmd_list
-            ;;
-        list)
-            cmd_list
-            ;;
-        api)
-            shift
-            cmd_api "$@"
-            ;;
-        gen)
-            shift
-            cmd_gen "$@"
-            ;;
-        --help|-h)
-            _show_usage
-            ;;
-        *)
-            ui_error "Unknown subcommand: $subcommand"
-            _show_usage
-            exit 1
-            ;;
-    esac
+	case "$subcommand" in
+	"")
+		_show_usage
+		cmd_list
+		;;
+	list)
+		cmd_list
+		;;
+	api)
+		shift
+		cmd_api "$@"
+		;;
+	gen)
+		shift
+		cmd_gen "$@"
+		;;
+	--help | -h)
+		_show_usage
+		;;
+	*)
+		ui_error "Unknown subcommand: $subcommand"
+		_show_usage
+		exit 1
+		;;
+	esac
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    rotate_age_key "$@"
+	rotate_age_key "$@"
 fi

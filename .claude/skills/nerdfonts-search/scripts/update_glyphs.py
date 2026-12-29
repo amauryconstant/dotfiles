@@ -5,34 +5,40 @@ Usage: python update_glyphs.py [--force]
 """
 
 import json
+import shutil
 import sys
 import urllib.request
-import shutil
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
-GITHUB_RAW_URL = "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json"
+GITHUB_RAW_URL = (
+    "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json"
+)
+
 
 def get_script_dir():
     """Get the directory containing this script."""
     return Path(__file__).parent
 
+
 def get_references_dir():
     """Get the references directory."""
     return get_script_dir().parent / "references"
+
 
 def get_glyphs_path():
     """Get the path to the local glyphnames.json file."""
     return get_references_dir() / "glyphnames.json"
 
+
 def download_glyphs():
     """Download glyphnames.json from GitHub."""
-    print(f"📥 Downloading glyphnames.json from GitHub...")
+    print("📥 Downloading glyphnames.json from GitHub...")
     print(f"   URL: {GITHUB_RAW_URL}")
 
     try:
         with urllib.request.urlopen(GITHUB_RAW_URL) as response:
-            data = response.read().decode('utf-8')
+            data = response.read().decode("utf-8")
             return json.loads(data)
     except urllib.error.URLError as e:
         print(f"❌ Error downloading file: {e}")
@@ -40,6 +46,7 @@ def download_glyphs():
     except json.JSONDecodeError as e:
         print(f"❌ Error parsing JSON: {e}")
         sys.exit(1)
+
 
 def get_current_version():
     """Get version from current local file."""
@@ -49,11 +56,12 @@ def get_current_version():
         return None
 
     try:
-        with open(glyphs_path, 'r', encoding='utf-8') as f:
+        with open(glyphs_path, "r", encoding="utf-8") as f:
             data = json.load(f)
-            return data.get('METADATA', {}).get('version')
+            return data.get("METADATA", {}).get("version")
     except (json.JSONDecodeError, OSError):
         return None
+
 
 def backup_current_file():
     """Create a backup of the current file."""
@@ -62,24 +70,26 @@ def backup_current_file():
     if not glyphs_path.exists():
         return None
 
-    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     backup_path = glyphs_path.parent / f"glyphnames.json.backup_{timestamp}"
 
     shutil.copy2(glyphs_path, backup_path)
     print(f"💾 Backup created: {backup_path.name}")
     return backup_path
 
+
 def save_new_file(data):
     """Save the new glyphnames.json file."""
     glyphs_path = get_glyphs_path()
 
-    with open(glyphs_path, 'w', encoding='utf-8') as f:
+    with open(glyphs_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
     print(f"✅ Updated: {glyphs_path}")
 
+
 def main():
-    force = '--force' in sys.argv
+    force = "--force" in sys.argv
 
     print("🔍 Checking for Nerd Fonts glyph updates...\n")
 
@@ -92,9 +102,9 @@ def main():
 
     # Download new version
     new_data = download_glyphs()
-    new_version = new_data.get('METADATA', {}).get('version', 'unknown')
-    new_date = new_data.get('METADATA', {}).get('date', 'unknown')
-    glyph_count = len([k for k in new_data.keys() if k != 'METADATA'])
+    new_version = new_data.get("METADATA", {}).get("version", "unknown")
+    new_date = new_data.get("METADATA", {}).get("date", "unknown")
+    glyph_count = len([k for k in new_data if k != "METADATA"])
 
     print(f"🆕 Remote version: {new_version}")
     print(f"📅 Release date: {new_date}")
@@ -118,6 +128,7 @@ def main():
         print(f"\n🎉 Successfully upgraded from {current_version} to {new_version}!")
     else:
         print(f"\n🎉 Successfully installed version {new_version}!")
+
 
 if __name__ == "__main__":
     main()

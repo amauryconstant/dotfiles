@@ -4,14 +4,14 @@
 ".config/wallpapers":
   type: "git-repo"
   url: "https://gitlab.com/amoconst/wallpapers.git"
-  refreshPeriod: "168h"  # Refresh weekly
+  refreshPeriod: "168h" # Refresh weekly
   clone:
     args:
       - "--depth"
-      - "1"  # Shallow clone (save bandwidth/space)
+      - "1" # Shallow clone (save bandwidth/space)
   pull:
     args:
-      - "--ff-only"  # Only fast-forward pulls (avoid merge conflicts)
+      - "--ff-only" # Only fast-forward pulls (avoid merge conflicts)
 
 # hyprsplit Lua library — require("hyprsplit"); hyprland.lua adds
 # ~/.config/hypr/?/init.lua to package.path. Was cloned by

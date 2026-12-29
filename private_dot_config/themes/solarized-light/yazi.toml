@@ -1,32 +1,32 @@
 [manager]
-cwd = { fg = "#268bd2" }  # blue (accent-primary)
-hovered = { fg = "#fdf6e3", bg = "#268bd2" }  # base3 + blue (inverted)
+cwd = { fg = "#268bd2" }                                        # blue (accent-primary)
+hovered = { fg = "#fdf6e3", bg = "#268bd2" }                    # base3 + blue (inverted)
 preview_hovered = { underline = true }
-find_keyword = { fg = "#b58900", italic = true }  # yellow (accent-warning)
-find_position = { fg = "#6c71c4", bg = "reset", italic = true }  # violet
-marker_selected = { fg = "#859900", bg = "#859900" }  # green (accent-success)
-marker_copied = { fg = "#b58900", bg = "#b58900" }  # yellow
-marker_cut = { fg = "#dc322f", bg = "#dc322f" }  # red (accent-error)
-tab_active = { fg = "#fdf6e3", bg = "#268bd2" }  # base3 + blue
-tab_inactive = { fg = "#657b83", bg = "#eee8d5" }  # base00 + base2
+find_keyword = { fg = "#b58900", italic = true }                # yellow (accent-warning)
+find_position = { fg = "#6c71c4", bg = "reset", italic = true } # violet
+marker_selected = { fg = "#859900", bg = "#859900" }            # green (accent-success)
+marker_copied = { fg = "#b58900", bg = "#b58900" }              # yellow
+marker_cut = { fg = "#dc322f", bg = "#dc322f" }                 # red (accent-error)
+tab_active = { fg = "#fdf6e3", bg = "#268bd2" }                 # base3 + blue
+tab_inactive = { fg = "#657b83", bg = "#eee8d5" }               # base00 + base2
 border_symbol = "│"
-border_style = { fg = "#268bd2" }  # blue (accent-primary)
+border_style = { fg = "#268bd2" }                               # blue (accent-primary)
 
 [status]
 separator_open = ""
 separator_close = ""
-separator_style = { fg = "#93a1a1", bg = "#93a1a1" }  # base1 (bg-tertiary)
-mode_normal = { fg = "#fdf6e3", bg = "#268bd2", bold = true }  # blue
-mode_select = { fg = "#fdf6e3", bg = "#859900", bold = true }  # green
+separator_style = { fg = "#93a1a1", bg = "#93a1a1" }          # base1 (bg-tertiary)
+mode_normal = { fg = "#fdf6e3", bg = "#268bd2", bold = true } # blue
+mode_select = { fg = "#fdf6e3", bg = "#859900", bold = true } # green
 mode_unset = { fg = "#fdf6e3", bg = "#dc322f", bold = true }  # red
-progress_label = { fg = "#657b83", bold = true }  # base00
-progress_normal = { fg = "#268bd2", bg = "#eee8d5" }  # blue + base2
-progress_error = { fg = "#dc322f", bg = "#eee8d5" }  # red + base2
-permissions_t = { fg = "#859900" }  # green
-permissions_r = { fg = "#b58900" }  # yellow
-permissions_w = { fg = "#dc322f" }  # red
-permissions_x = { fg = "#2aa198" }  # cyan
-permissions_s = { fg = "#93a1a1" }  # base1
+progress_label = { fg = "#657b83", bold = true }              # base00
+progress_normal = { fg = "#268bd2", bg = "#eee8d5" }          # blue + base2
+progress_error = { fg = "#dc322f", bg = "#eee8d5" }           # red + base2
+permissions_t = { fg = "#859900" }                            # green
+permissions_r = { fg = "#b58900" }                            # yellow
+permissions_w = { fg = "#dc322f" }                            # red
+permissions_x = { fg = "#2aa198" }                            # cyan
+permissions_s = { fg = "#93a1a1" }                            # base1
 
 [filetype]
 rules = [

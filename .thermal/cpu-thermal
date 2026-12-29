@@ -22,134 +22,134 @@ TJMAX=100
 prev_active=0 prev_total=0 busy=0 hot=0 calm=0 load=0 rule="" tcc=""
 
 tcc_device() {
-    local t
-    for t in "$R"/sys/class/thermal/cooling_device*/type; do
-        if [[ -r $t && $(<"$t") == "TCC Offset" ]]; then
-            printf '%s\n' "${t%/type}"
-            return 0
-        fi
-    done
-    return 1
+	local t
+	for t in "$R"/sys/class/thermal/cooling_device*/type; do
+		if [[ -r $t && $(<"$t") == "TCC Offset" ]]; then
+			printf '%s\n' "${t%/type}"
+			return 0
+		fi
+	done
+	return 1
 }
 
 on_ac() {
-    local s
-    for s in "$R"/sys/class/power_supply/*; do
-        [[ -r $s/type && $(<"$s/type") == Mains ]] || continue
-        [[ $(<"$s/online") == 1 ]]
-        return
-    done
-    return 0
+	local s
+	for s in "$R"/sys/class/power_supply/*; do
+		[[ -r $s/type && $(<"$s/type") == Mains ]] || continue
+		[[ $(<"$s/online") == 1 ]]
+		return
+	done
+	return 0
 }
 
 # Non-idle CPU % since the last call. iowait is deliberately not "busy".
 read_busy() {
-    local _ user nice system idle iowait irq softirq steal active total
-    read -r _ user nice system idle iowait irq softirq steal _ <"$R/proc/stat"
-    active=$((user + nice + system + irq + softirq + steal))
-    total=$((active + idle + iowait))
-    busy=0
-    if ((prev_total > 0 && total > prev_total)); then
-        busy=$((100 * (active - prev_active) / (total - prev_total)))
-        ((busy > 100)) && busy=100
-        ((busy < 0)) && busy=0
-    fi
-    prev_active=$active prev_total=$total
+	local _ user nice system idle iowait irq softirq steal active total
+	read -r _ user nice system idle iowait irq softirq steal _ <"$R/proc/stat"
+	active=$((user + nice + system + irq + softirq + steal))
+	total=$((active + idle + iowait))
+	busy=0
+	if ((prev_total > 0 && total > prev_total)); then
+		busy=$((100 * (active - prev_active) / (total - prev_total)))
+		((busy > 100)) && busy=100
+		((busy < 0)) && busy=0
+	fi
+	prev_active=$active prev_total=$total
 }
 
 update_load() {
-    if ((busy >= LOAD_ON_BUSY)); then hot=$((hot + TICK)); else hot=0; fi
-    if ((busy < LOAD_OFF_BUSY)); then calm=$((calm + TICK)); else calm=0; fi
-    ((hot >= LOAD_ON_SECONDS)) && load=1
-    ((calm >= LOAD_OFF_SECONDS)) && load=0
+	if ((busy >= LOAD_ON_BUSY)); then hot=$((hot + TICK)); else hot=0; fi
+	if ((busy < LOAD_OFF_BUSY)); then calm=$((calm + TICK)); else calm=0; fi
+	((hot >= LOAD_ON_SECONDS)) && load=1
+	((calm >= LOAD_OFF_SECONDS)) && load=0
 }
 
 # Steam starts every game under `reaper SteamLaunch AppId=N` (NUL-separated argv).
 game_running() {
-    grep -qaP 'SteamLaunch\x00AppId=' "$R"/proc/[0-9]*/cmdline 2>/dev/null
+	grep -qaP 'SteamLaunch\x00AppId=' "$R"/proc/[0-9]*/cmdline 2>/dev/null
 }
 
 write_if_differs() {
-    [[ $(<"$1") == "$2" ]] || printf '%s\n' "$2" >"$1"
+	[[ $(<"$1") == "$2" ]] || printf '%s\n' "$2" >"$1"
 }
 
 tick() {
-    local mode="" name pct ceiling
-    read_busy
-    update_load
-    read -r -n 16 mode 2>/dev/null <"$RUN/mode"
-    case $mode in
-    quiet) name=quiet pct=$QUIET_PCT ceiling=$QUIET_CEILING_C ;;
-    full) name=full pct=100 ceiling=$CEILING_C ;;
-    *)
-        ceiling=$CEILING_C
-        if ! on_ac; then
-            name=battery pct=$BATTERY_PCT
-        elif ((load)); then
-            name=load pct=$LOAD_PCT
-        elif game_running; then
-            name=game pct=$LOAD_PCT
-        else
-            name=ac pct=$AC_PCT
-        fi
-        ;;
-    esac
+	local mode="" name pct ceiling
+	read_busy
+	update_load
+	read -r -n 16 mode 2>/dev/null <"$RUN/mode"
+	case $mode in
+	quiet) name=quiet pct=$QUIET_PCT ceiling=$QUIET_CEILING_C ;;
+	full) name=full pct=100 ceiling=$CEILING_C ;;
+	*)
+		ceiling=$CEILING_C
+		if ! on_ac; then
+			name=battery pct=$BATTERY_PCT
+		elif ((load)); then
+			name=load pct=$LOAD_PCT
+		elif game_running; then
+			name=game pct=$LOAD_PCT
+		else
+			name=ac pct=$AC_PCT
+		fi
+		;;
+	esac
 
-    write_if_differs "$PSTATE" "$pct"
-    [[ -n $tcc ]] && write_if_differs "$tcc/cur_state" "$((TJMAX - ceiling))"
+	write_if_differs "$PSTATE" "$pct"
+	[[ -n $tcc ]] && write_if_differs "$tcc/cur_state" "$((TJMAX - ceiling))"
 
-    if [[ $name != "$rule" ]]; then
-        rule=$name
-        printf '%s\n' "$rule" >"$RUN/rule"
-        echo "rule=$rule cap=$pct% ceiling=${ceiling}C"
-    fi
+	if [[ $name != "$rule" ]]; then
+		rule=$name
+		printf '%s\n' "$rule" >"$RUN/rule"
+		echo "rule=$rule cap=$pct% ceiling=${ceiling}C"
+	fi
 }
 
 start() {
-    local offset=""
-    # shellcheck source=/dev/null  # root-owned, rendered from features.yaml
-    . "$CONF" || exit 1
-    mkdir -p "$RUN"
-    if tcc=$(tcc_device); then
-        offset=$(<"$tcc/cur_state")
-    else
-        tcc=""
-        echo "no 'TCC Offset' cooling device: speed caps only" >&2
-    fi
-    [[ -f $RUN/orig ]] || printf '%s %s\n' "$(<"$PSTATE")" "$offset" >"$RUN/orig"
-    # Only this file is user-writable; the directory stays root's, so it cannot be swapped out.
-    [[ -f $RUN/mode ]] || echo auto >"$RUN/mode"
-    chown "$MODE_OWNER" "$RUN/mode" # no chmod after: needs CAP_FOWNER
+	local offset=""
+	# shellcheck source=/dev/null  # root-owned, rendered from features.yaml
+	. "$CONF" || exit 1
+	mkdir -p "$RUN"
+	if tcc=$(tcc_device); then
+		offset=$(<"$tcc/cur_state")
+	else
+		tcc=""
+		echo "no 'TCC Offset' cooling device: speed caps only" >&2
+	fi
+	[[ -f $RUN/orig ]] || printf '%s %s\n' "$(<"$PSTATE")" "$offset" >"$RUN/orig"
+	# Only this file is user-writable; the directory stays root's, so it cannot be swapped out.
+	[[ -f $RUN/mode ]] || echo auto >"$RUN/mode"
+	chown "$MODE_OWNER" "$RUN/mode" # no chmod after: needs CAP_FOWNER
 }
 
 reset() {
-    local pct=100 offset=3 dev
-    if [[ -r $RUN/orig ]]; then
-        read -r pct offset <"$RUN/orig"
-    fi
-    printf '%s\n' "${pct:-100}" >"$PSTATE"
-    if dev=$(tcc_device); then
-        printf '%s\n' "${offset:-3}" >"$dev/cur_state"
-    fi
+	local pct=100 offset=3 dev
+	if [[ -r $RUN/orig ]]; then
+		read -r pct offset <"$RUN/orig"
+	fi
+	printf '%s\n' "${pct:-100}" >"$PSTATE"
+	if dev=$(tcc_device); then
+		printf '%s\n' "${offset:-3}" >"$dev/cur_state"
+	fi
 }
 
 main() {
-    case ${1:-run} in
-    run)
-        start
-        while true; do
-            tick
-            sleep "$TICK"
-        done
-        ;;
-    reset) reset ;;
-    *)
-        echo "usage: cpu-thermal [run|reset]" >&2
-        exit 2
-        ;;
-    esac
+	case ${1:-run} in
+	run)
+		start
+		while true; do
+			tick
+			sleep "$TICK"
+		done
+		;;
+	reset) reset ;;
+	*)
+		echo "usage: cpu-thermal [run|reset]" >&2
+		exit 2
+		;;
+	esac
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
-    main "$@"
+	main "$@"
 fi

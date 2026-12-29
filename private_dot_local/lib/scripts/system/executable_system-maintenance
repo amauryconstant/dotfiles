@@ -6,149 +6,149 @@
 
 # Source UI library
 if [ -n "$UI_LIB" ] && [ -f "$UI_LIB" ]; then
-    # shellcheck source=/dev/null
-    . "$UI_LIB"
+	# shellcheck source=/dev/null
+	. "$UI_LIB"
 elif [ -f "$HOME/.local/lib/scripts/core/gum-ui.sh" ]; then
-    . "$HOME/.local/lib/scripts/core/gum-ui.sh"
+	. "$HOME/.local/lib/scripts/core/gum-ui.sh"
 else
-    echo "Error: UI library not found" >&2
-    exit 1
+	echo "Error: UI library not found" >&2
+	exit 1
 fi
 
 # Update log configuration
 LOG_FILE="$HOME/.local/share/logs/system-maintenance.log"
 _log_entry() {
-    mkdir -p "$(dirname "$LOG_FILE")"
-    printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG_FILE"
+	mkdir -p "$(dirname "$LOG_FILE")"
+	printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$LOG_FILE"
 }
 
 # Non-interactive system maintenance
 # Usage: system-maintenance [--update|--cleanup|--help]
 system-maintenance() {
-    case "$1" in
-        --help|-h)
-            ui_info "Usage: system-maintenance [--update|--cleanup|--help]"
-            ui_info "Simple system maintenance for automation"
-            echo ""
-            ui_info "Options:"
-            ui_info "  --update     Update all packages (pacman -Syu)"
-            ui_info "  --cleanup    Clean package cache and orphaned packages"
-            ui_info "  --help, -h   Show this help message"
-            echo ""
-            ui_info "Without options, shows available maintenance tasks"
-            return 0
-            ;;
-        --update)
-            # Call pre-maintenance hook
-            if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
-                "$HOME/.local/lib/scripts/core/hook-runner" pre-maintenance 2>/dev/null || true
-            fi
+	case "$1" in
+	--help | -h)
+		ui_info "Usage: system-maintenance [--update|--cleanup|--help]"
+		ui_info "Simple system maintenance for automation"
+		echo ""
+		ui_info "Options:"
+		ui_info "  --update     Update all packages (pacman -Syu)"
+		ui_info "  --cleanup    Clean package cache and orphaned packages"
+		ui_info "  --help, -h   Show this help message"
+		echo ""
+		ui_info "Without options, shows available maintenance tasks"
+		return 0
+		;;
+	--update)
+		# Call pre-maintenance hook
+		if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
+			"$HOME/.local/lib/scripts/core/hook-runner" pre-maintenance 2>/dev/null || true
+		fi
 
-            ui_title "SYSTEM UPDATE"
-            _log_entry "UPDATE started"
+		ui_title "SYSTEM UPDATE"
+		_log_entry "UPDATE started"
 
-            # Low-disk-space warning, non-blocking (no automatic emergency cleanup exists here)
-            LOW_DISK_THRESHOLD_KB=$((2 * 1024 * 1024)) # 2 GiB
-            avail_kb=$(df --output=avail -k / 2>/dev/null | tail -1)
-            if [ -n "$avail_kb" ] && [ "$avail_kb" -lt "$LOW_DISK_THRESHOLD_KB" ]; then
-                ui_warning "Low disk space on / ($((avail_kb / 1024))MB free) - update may fail"
-                _log_entry "UPDATE low disk space: ${avail_kb}KB free"
-            fi
+		# Low-disk-space warning, non-blocking (no automatic emergency cleanup exists here)
+		LOW_DISK_THRESHOLD_KB=$((2 * 1024 * 1024)) # 2 GiB
+		avail_kb=$(df --output=avail -k / 2>/dev/null | tail -1)
+		if [ -n "$avail_kb" ] && [ "$avail_kb" -lt "$LOW_DISK_THRESHOLD_KB" ]; then
+			ui_warning "Low disk space on / ($((avail_kb / 1024))MB free) - update may fail"
+			_log_entry "UPDATE low disk space: ${avail_kb}KB free"
+		fi
 
-            if command -v pacman >/dev/null 2>&1; then
-                ui_step "Updating packages..."
-                if sudo pacman -Syu --noconfirm; then
-                    ui_success "System update completed"
-                    _log_entry "UPDATE completed: success"
+		if command -v pacman >/dev/null 2>&1; then
+			ui_step "Updating packages..."
+			if sudo pacman -Syu --noconfirm; then
+				ui_success "System update completed"
+				_log_entry "UPDATE completed: success"
 
-                    # Call post-maintenance hook
-                    if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
-                        "$HOME/.local/lib/scripts/core/hook-runner" post-maintenance "success" 2>/dev/null || true
-                    fi
-                    return 0
-                else
-                    ui_error "System update failed"
-                    _log_entry "UPDATE completed: failure"
+				# Call post-maintenance hook
+				if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
+					"$HOME/.local/lib/scripts/core/hook-runner" post-maintenance "success" 2>/dev/null || true
+				fi
+				return 0
+			else
+				ui_error "System update failed"
+				_log_entry "UPDATE completed: failure"
 
-                    # Call post-maintenance hook with failure status
-                    if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
-                        "$HOME/.local/lib/scripts/core/hook-runner" post-maintenance "failure" 2>/dev/null || true
-                    fi
-                    return 1
-                fi
-            else
-                ui_error "pacman not available"
-                _log_entry "UPDATE completed: failure (pacman not available)"
-                return 1
-            fi
-            ;;
-        --cleanup)
-            # Call pre-maintenance hook
-            if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
-                "$HOME/.local/lib/scripts/core/hook-runner" pre-maintenance 2>/dev/null || true
-            fi
+				# Call post-maintenance hook with failure status
+				if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
+					"$HOME/.local/lib/scripts/core/hook-runner" post-maintenance "failure" 2>/dev/null || true
+				fi
+				return 1
+			fi
+		else
+			ui_error "pacman not available"
+			_log_entry "UPDATE completed: failure (pacman not available)"
+			return 1
+		fi
+		;;
+	--cleanup)
+		# Call pre-maintenance hook
+		if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
+			"$HOME/.local/lib/scripts/core/hook-runner" pre-maintenance 2>/dev/null || true
+		fi
 
-            ui_title "SYSTEM CLEANUP"
-            _log_entry "CLEANUP started"
+		ui_title "SYSTEM CLEANUP"
+		_log_entry "CLEANUP started"
 
-            # Clean package cache
-            # paccache, not `pacman -Sc`: -Sc drops EVERY cached version and with
-            # it the offline downgrade path. -rk2 keeps the 2 most recent versions
-            # of installed packages; -ruk0 drops all cached versions of packages
-            # no longer installed. paccache ships with pacman-contrib.
-            if command -v paccache >/dev/null 2>&1; then
-                ui_step "Pruning package cache (keeping 2 versions)..."
-                sudo paccache -rk2 >/dev/null 2>&1
-                sudo paccache -ruk0 >/dev/null 2>&1
-            fi
+		# Clean package cache
+		# paccache, not `pacman -Sc`: -Sc drops EVERY cached version and with
+		# it the offline downgrade path. -rk2 keeps the 2 most recent versions
+		# of installed packages; -ruk0 drops all cached versions of packages
+		# no longer installed. paccache ships with pacman-contrib.
+		if command -v paccache >/dev/null 2>&1; then
+			ui_step "Pruning package cache (keeping 2 versions)..."
+			sudo paccache -rk2 >/dev/null 2>&1
+			sudo paccache -ruk0 >/dev/null 2>&1
+		fi
 
-            # Remove orphaned packages
-            if command -v pacman >/dev/null 2>&1; then
-                orphans=$(pacman -Qtdq 2>/dev/null)
-                if [ -n "$orphans" ]; then
-                    orphan_count=$(echo "$orphans" | wc -l)
-                    ui_step "Removing $orphan_count orphaned package(s)..."
-                    echo "$orphans" | sudo pacman -Rns - --noconfirm >/dev/null 2>&1 || true
-                    ui_success "Orphaned packages removed"
-                else
-                    ui_success "No orphaned packages found"
-                fi
-            fi
+		# Remove orphaned packages
+		if command -v pacman >/dev/null 2>&1; then
+			orphans=$(pacman -Qtdq 2>/dev/null)
+			if [ -n "$orphans" ]; then
+				orphan_count=$(echo "$orphans" | wc -l)
+				ui_step "Removing $orphan_count orphaned package(s)..."
+				echo "$orphans" | sudo pacman -Rns - --noconfirm >/dev/null 2>&1 || true
+				ui_success "Orphaned packages removed"
+			else
+				ui_success "No orphaned packages found"
+			fi
+		fi
 
-            # Clean paru cache if available
-            if command -v paru >/dev/null 2>&1; then
-                ui_step "Cleaning AUR cache..."
-                paru -Sc --noconfirm >/dev/null 2>&1 || true
-            fi
+		# Clean paru cache if available
+		if command -v paru >/dev/null 2>&1; then
+			ui_step "Cleaning AUR cache..."
+			paru -Sc --noconfirm >/dev/null 2>&1 || true
+		fi
 
-            ui_success "System cleanup completed"
-            _log_entry "CLEANUP completed: success"
+		ui_success "System cleanup completed"
+		_log_entry "CLEANUP completed: success"
 
-            # Call post-maintenance hook
-            if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
-                "$HOME/.local/lib/scripts/core/hook-runner" post-maintenance "success" 2>/dev/null || true
-            fi
-            return 0
-            ;;
-        "")
-            ui_title "SYSTEM MAINTENANCE"
-            ui_info "Available maintenance options:"
-            ui_info "  --update     Update all packages"
-            ui_info "  --cleanup    Clean caches and orphaned packages"
-            ui_info "  --help       Show detailed help"
-            echo ""
-            ui_info "Usage: system-maintenance [option]"
-            return 0
-            ;;
-        *)
-            ui_error "Unknown option '$1'"
-            ui_info "Use --help for usage information"
-            return 1
-            ;;
-    esac
+		# Call post-maintenance hook
+		if [ -f "$HOME/.local/lib/scripts/core/hook-runner" ]; then
+			"$HOME/.local/lib/scripts/core/hook-runner" post-maintenance "success" 2>/dev/null || true
+		fi
+		return 0
+		;;
+	"")
+		ui_title "SYSTEM MAINTENANCE"
+		ui_info "Available maintenance options:"
+		ui_info "  --update     Update all packages"
+		ui_info "  --cleanup    Clean caches and orphaned packages"
+		ui_info "  --help       Show detailed help"
+		echo ""
+		ui_info "Usage: system-maintenance [option]"
+		return 0
+		;;
+	*)
+		ui_error "Unknown option '$1'"
+		ui_info "Use --help for usage information"
+		return 1
+		;;
+	esac
 }
 
 # Execute function if script is run directly
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    system-maintenance "$@"
+	system-maintenance "$@"
 fi
