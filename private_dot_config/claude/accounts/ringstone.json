@@ -75,7 +75,9 @@
       "Edit(//home/amaury/.profile)",
       "Edit(//home/amaury/.zshrc)",
       "Edit(//home/amaury/.zshenv)",
-      "Edit(//home/amaury/.config/zsh/**)"
+      "Edit(//home/amaury/.config/zsh/**)",
+      "mcp__mise__run_task",
+      "mcp__mise__install_tool"
     ]
   },
   "sandbox": {
@@ -90,7 +92,10 @@
       "gcloud:*",
       "docker:*",
       "node tests/run-all.cjs:*",
-      "node .localdev/seed-emulator.cjs:*"
+      "node .localdev/seed-emulator.cjs:*",
+      "mise run test:*",
+      "mise run verify:*",
+      "mise --cd / skills ls --json"
     ],
     "network": {
       "tlsTerminate": {},

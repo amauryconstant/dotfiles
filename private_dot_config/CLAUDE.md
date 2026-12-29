@@ -111,8 +111,10 @@
 - **No `additionalDirectories`**: they become sandbox **write** roots — plugins, shell snapshots and
   the `--settings` file would be writable from sandboxed Bash
 - `excludedCommands` use Bash permission-rule syntax: `gh:*`, not `gh` (exact match only). Excluded:
-  credential CLIs (ssh git ops, gh, firebase, gcloud, docker) and the emulator tests — sandboxed
-  node cannot reach the host's `127.0.0.1` emulator
+  credential CLIs (ssh git ops, gh, firebase, gcloud, docker) and the emulator tests (`node
+  tests/run-all.cjs`, `mise run test|verify`) — sandboxed node cannot reach the host's `127.0.0.1`
+  emulator. Also the exact `mise --cd / skills ls --json`: it seeds `~/.local/share/mise/builtin-skills`,
+  which works read-only afterwards. Not in `allowWrite`: agents read instructions from there
 - **`gh` inside scripts**: matching is on command text, so `node scripts/x.cjs` calling `gh` stays
   sandboxed, where the keyring token is unreachable. `sandbox.credentials` masks `GH_TOKEN`
   (sentinel in the sandbox, real value injected for `api.github.com` via `network.tlsTerminate`);
@@ -124,7 +126,7 @@
   cache → `allowWrite`, anything else → `excludedCommands`
 - **`accounts/ringstone.md`**: environment rules for agents, loaded by the `SessionStart` and
   `SubagentStart` hooks (not a `CLAUDE.md`: Explore/Plan skip those, chezmoi ignores them). Update
-  it when the ringstone-site shell hook changes
+  it when `excludedCommands` or the ringstone-site git hooks change
 - Friction: a compound command is sandboxed unless **every** part is excluded, so
   `git commit && git push` fails at the push
 
