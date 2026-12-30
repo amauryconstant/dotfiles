@@ -3,3 +3,11 @@
 
 # Vendored upstream sources (git subtree) — never reformat
 _ai/
+
+# Generators, link targets and nested checkouts.
+**/modify_*
+**/symlink_*
+.chezmoiscripts/
+.chezmoitemplates/
+.patches/
+.claude/worktrees/

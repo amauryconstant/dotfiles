@@ -576,8 +576,8 @@ mise run format:qml           # qmlformat --inplace, *.qml only (a template has 
 mise run lint:theme-contrast  # WCAG pairs across all 8 colorsets (part of lint)
 ```
 
-All run from `hk.pkl` (steps `qml`, `qmlformat`, `qml-rules`, `theme-contrast`), so on
-commit and in `mise run lint`.
+The hooks run the same checks (`hk.pkl` steps `qml`, `qml-rules`, `theme-contrast`), plus
+`qmlformat` as a diff-only check.
 
 `mise run lint:qml-rules` (part of `lint`) mechanizes the traps above that qmllint cannot see:
 `import "root:/"`, `function escape(`, an `execDetached` without `Config.detach`, an `IpcHandler`
@@ -590,7 +590,7 @@ singleton, which exists in source only as `Config.qml.tmpl`. Formatting is check
 
 No `.qmlformat.ini` exists, so QML formats to **4 spaces** — unlike the Lua tree's tabs.
 
-**Limitation, shared with `lint:lua-tmpl`**: only this machine's chassis is rendered.
+**Limitation, shared with the `lua-tmpl` hook step**: only this machine's chassis is rendered.
 `Config.qml.tmpl`'s `isLaptop` is a value rather than a branch, which is deliberate — it keeps
 chassis differences out of the template layer entirely (`.claude/rules/chezmoi-chassis.md`).
 

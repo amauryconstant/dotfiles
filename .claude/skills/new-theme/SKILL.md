@@ -67,7 +67,7 @@ Reports ✅/❌ per file across: `theme-switcher`'s `theme_variant()` (**load-be
 ## Step 7: Validate
 
 ```bash
-mise run lint:lua-file -- private_dot_config/themes/<new-name>/hyprland.lua
+stylua --check private_dot_config/themes/<new-name>/hyprland.lua
 ```
 
 Consider running the `theme-consistency-reviewer` subagent before committing — it checks the same file-set/contrast/format rules end to end.

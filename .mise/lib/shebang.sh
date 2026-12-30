@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="executable_* scripts must start with #!"
-#MISE quiet=true
+# hk shebang step: executable_* scripts must start with #!.
 set -euo pipefail
 
 status=0

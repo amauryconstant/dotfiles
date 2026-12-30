@@ -13,8 +13,12 @@ for AI assistants to verify APIs against actual code instead of guessing.
 | Concern | Where it's excluded |
 |---------|---------------------|
 | chezmoi (never deployed to `~`) | `.chezmoiignore` → `_ai/` |
-| shellcheck / shfmt (whole-repo) | `.mise/config.toml` `format:sh`, `.mise/tasks/lint/sh.sh` |
-| every hk check (commit, `mise run lint`, Claude hooks) | `hk.pkl` `exclude` |
+| shellcheck, zsh / HJSON / TOML parse checks | `.mise/lib/files.sh` |
+| shfmt | `.editorconfig` |
+| ruff | `.ruff.toml` |
+| taplo | `.taplo.toml` |
+| jq | `.mise/tasks/lint/json.sh` |
+| every hk check (commit, Claude hooks) | `hk.pkl` `exclude` |
 | chezmoi orphans (staged deletions) | `.mise/tasks/chezmoi/orphans.sh` (skips `_ai/*`) |
 | markdownlint | `.markdownlint-cli2.jsonc` ignores |
 | prettier | `.prettierignore` |

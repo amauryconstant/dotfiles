@@ -1,0 +1,3 @@
+# chezmoi generators and link targets are never rewritten.
+modify_*
+symlink_*

@@ -1,0 +1,11 @@
+# Vendored sources, nested checkouts and chezmoi generators, scripts and partials are never
+# rewritten; a symlink_* source holds a path, not TOML.
+exclude = [
+  "_ai/**",
+  ".claude/worktrees/**",
+  ".chezmoiscripts/**",
+  ".chezmoitemplates/**",
+  ".patches/**",
+  "**/modify_*",
+  "**/symlink_*",
+]

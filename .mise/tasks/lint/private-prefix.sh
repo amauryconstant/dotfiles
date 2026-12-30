@@ -17,6 +17,6 @@ while IFS= read -r -d '' path; do
 		echo "❌ nested private_ prefix: $path"
 		status=1
 	fi
-done < <(git ls-files -z)
+done < <(git ls-files -z --cached --others --exclude-standard)
 [ "$status" -eq 0 ] || echo "   Fix: chezmoi chattr -- noprivate <target>"
 exit "$status"

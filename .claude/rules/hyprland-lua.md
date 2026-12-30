@@ -112,8 +112,6 @@ All wired into mise (`.mise/config.toml`), covering `private_dot_config/{hypr,th
 
 | Task | What it does |
 |------|--------------|
-| `mise run lint:lua` | `stylua --check` on `*.lua`; `depends` on `lint:lua-tmpl`, so this one command covers every stylua check |
-| `mise run lint:lua-tmpl` | renders each `*.lua.tmpl` and checks it (see below) |
 | `mise run format:lua` | `stylua` apply — **`*.lua` only, by design** |
 | `mise run lint:hypr-lua` | whole-tree parse check via `Hyprland --verify-config` — needs the Hyprland binary + deployed tree, see below |
 
@@ -121,14 +119,15 @@ All wired into mise (`.mise/config.toml`), covering `private_dot_config/{hypr,th
 
 No `.stylua.toml` exists, so stylua uses its defaults: **tabs**, 120-col. Match that when
 hand-editing any covered Lua file (`hypr/`, `themes/*/hyprland.lua`, `dotfiles/`,
-`hyprdynamicmonitors/hyprconfigs/`) — 2-space indent fails `--check`.
+`hyprdynamicmonitors/hyprconfigs/`) — 2-space indent fails the commit hook's `--check`.
 
 ### Templates (`*.lua.tmpl`)
 
 `find -name '*.lua'` does not match `*.lua.tmpl`, and stylua cannot read a template directly (Go
-template actions aren't valid Lua). `.mise/tasks/lint/lua-tmpl-file.sh` renders one first:
+template actions aren't valid Lua). `.mise/lib/lua-tmpl-file.sh` renders one first:
 `chezmoi execute-template … | stylua --check --stdin-filepath <name minus .tmpl> -`.
-The hk `lua-tmpl` step runs it over every one on each commit.
+The hk `lua-tmpl` step runs it over every one on each commit; it is a formatting check, so
+`mise run lint` does not.
 
 **Check-only, never formatted in place** — rendering discards the template actions, so there is
 nothing for stylua to write back to.

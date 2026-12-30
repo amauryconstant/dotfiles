@@ -1,9 +1,3 @@
-[settings]
-task.output = "interleave"
-
-[env]
-MISE_TASK_TIMINGS = "0"
-
 [tools]
 shellcheck = "latest"
 shfmt = "latest"
@@ -16,95 +10,89 @@ ruff = "latest"
 taplo = "latest"
 lua-language-server = "latest"
 
-# The checks are listed once, in hk.pkl. The lint:* tasks below run one on its own.
-[tasks.lint]
-description = "Run every hk check over the whole tree (silent on success)"
-quiet = true
-run = "hk check --all --safe --quiet --profile full --skip-step shellcheck-chezmoiscripts"
+# Run by hand, over the whole tree, calling each tool directly. The git and Claude hooks are
+# hk.pkl's. A tool that finds its own files is called directly and excludes through its config
+# (.ruff.toml, .taplo.toml, .styluaignore, .editorconfig, .prettierignore); .mise/lib/files.sh selects for the rest.
+# Scripts are file tasks in .mise/tasks/.
 
-# Rewrites what hk.pkl can fix. The format:* tasks below run one fixer on its own.
+# Linters and parsers only, never formatting. Listed one by one: `lint:*` would also match tasks
+# that need an argument or the git index. `mise run -c lint` reports every failing task.
+[tasks.lint]
+description = "Run every linter over the whole tree"
+depends = [
+  "lint:hjson",
+  "lint:hypr-lua",
+  "lint:json",
+  "lint:md",
+  "lint:private-prefix",
+  "lint:python",
+  "lint:qml",
+  "lint:qml-rules",
+  "lint:sh",
+  "lint:systemd-units",
+  "lint:templates",
+  "lint:theme-contrast",
+  "lint:theme-hex",
+  "lint:toml",
+  "lint:yaml",
+  "lint:zsh",
+]
+
+# Formatters only. They rewrite disjoint files, so they run in parallel.
 [tasks.format]
-quiet = true
-description = "Run every hk fixer over the whole tree"
-run = "hk fix --all --quiet"
+description = "Run every formatter over the whole tree"
+depends = [
+  "format:lua",
+  "format:md",
+  "format:python",
+  "format:qml",
+  "format:sh",
+  "format:toml",
+  "format:yaml",
+]
 
 [tasks.verify]
-description = "Format, lint, then test"
-run = [{ task = "format" }, { task = "lint" }, { task = "test" }]
-
-# test:hooks and test:render are .mise/tasks/test/; the hk samples are .mise/hk-tests.pkl.
-[tasks.test]
-quiet = true
-description = "Test the checks, fixers and hooks (silent on success)"
-depends = ["test:hk", "test:hooks", "test:render"]
-
-[tasks."format:sh"]
-quiet = true
-description = "Format shell scripts"
-run = "hk fix --all --quiet --step shfmt"
+description = "Format, then lint"
+run = [{ task = "format" }, { task = "lint" }]
 
 [tasks."lint:md"]
-quiet = true
 description = "Lint Markdown files"
 run = "markdownlint-cli2 '**/opencode/**/*.{md,markdown}'"
 
-[tasks."format:md"]
-quiet = true
-description = "Format Markdown files"
-run = "hk fix --all --quiet --step prettier-md"
-
 [tasks."lint:yaml"]
-quiet = true
 description = "Lint YAML data files"
-run = "find .chezmoidata -name '*.yaml' | xargs yamllint -c .yamllint.yaml"
+run = "yamllint .chezmoidata"
+
+[tasks."lint:python"]
+description = "Lint Python files"
+run = "ruff check --no-cache --quiet ."
+
+# Templates are never formatted: rendering discards the Go template actions.
+[tasks."format:sh"]
+description = "Format shell scripts"
+run = "shfmt -w ."
+
+[tasks."format:python"]
+description = "Format Python files"
+run = "ruff format --no-cache --quiet ."
+
+[tasks."format:toml"]
+env = { RUST_LOG = "warn" }
+description = "Format TOML files"
+run = "taplo fmt"
 
 [tasks."format:yaml"]
-quiet = true
 description = "Format YAML files"
-run = "hk fix --all --quiet --step prettier-yaml"
+run = "prettier --write --log-level warn '**/*.{yaml,yml}'"
 
-[tasks."lint:lua"]
-quiet = true
-description = "Check Lua formatting"
-depends = ["lint:lua-tmpl"]
-run = "stylua --check $(find private_dot_config/hypr private_dot_config/themes private_dot_config/dotfiles private_dot_config/hyprdynamicmonitors -name '*.lua' 2>/dev/null | tr '\\n' ' ')"
+[tasks."format:md"]
+description = "Format Markdown files"
+run = "prettier --write --log-level warn '**/opencode/**/*.md'"
 
-# *.lua.tmpl is invisible to `find -name '*.lua'`, so templates went unlinted.
-# They cannot be fed to stylua directly (Go template actions aren't valid Lua) —
-# lua-tmpl-file.sh renders each one first.
-[tasks."lint:lua-tmpl"]
-quiet = true
-description = "Check Lua template formatting (rendered)"
-# xargs, not `find -exec`: -exec returns 0 even when the command fails, so a
-# broken template would pass silently. xargs exits 123 if any invocation fails.
-run = "find private_dot_config/hypr -name '*.lua.tmpl' -print0 | xargs -0 -r -n1 mise run lint:lua-tmpl-file --"
-
-# Templates are check-only (lint:lua-tmpl): rendering discards the Go template actions.
 [tasks."format:lua"]
-quiet = true
-description = "Format Lua files (templates are check-only, see lint:lua-tmpl)"
-run = "hk fix --all --quiet --step lua"
-
-# lint:qml is .mise/tasks/lint/qml.sh (auto-discovered, like lint:lua-file).
-# It lints ONE RENDERED TREE rather than per-file, because shell.qml references
-# the Config singleton that exists in source only as Config.qml.tmpl, and it
-# pins the absolute Qt6 tool paths — the qmllint/qmlformat on $PATH are Qt5's
-# and pass everything silently. Rationale in full at the top of that script.
+description = "Format Lua files"
+run = "stylua private_dot_config/hypr private_dot_config/themes private_dot_config/dotfiles private_dot_config/hyprdynamicmonitors"
 
 [tasks."format:qml"]
-quiet = true
-description = "Format QML files (templates are check-only, see lint:qml)"
-run = "hk fix --all --quiet --step qmlformat"
-
-# lint:theme-contrast is .mise/tasks/lint/theme-contrast.py (auto-discovered).
-# It measures the Quickshell QML's colour pairs against WCAG in ALL 8 colorsets,
-# which is the rule themes/CLAUDE.md states and says nothing enforces in QML.
-#
-# Its pair table is harvested BY HAND from the QML, so it goes stale silently
-# when a widget changes a colour: re-harvest after touching colours in that tree.
-# Silent on success; `mise run lint:theme-contrast -- --report` prints the tables.
-
-# lint:theme-hex (.mise/tasks/lint/theme-hex.sh) rejects Hyprland colour literals
-# with the wrong digit count — a 10-digit 0x literal is silently truncated.
-
-# lint:hypr-lua is .mise/tasks/lint/hypr-lua.sh.
+description = "Format QML files (the Qt6 tool: the one on PATH is Qt5's)"
+run = "find private_dot_config/quickshell -name '*.qml' ! -name 'modify_*' ! -name 'symlink_*' -exec /usr/lib/qt6/bin/qmlformat --inplace {} +"

@@ -15,7 +15,7 @@ for f in "$@"; do
 done
 
 if ((all)); then
-	mapfile -d '' -t files < <(git ls-files -z -- '*.tmpl' .chezmoiignore .chezmoiremove)
+	mapfile -d '' -t files < <(git ls-files -z --cached --others --exclude-standard -- '*.tmpl' .chezmoiignore .chezmoiremove)
 else
 	files=("$@")
 fi

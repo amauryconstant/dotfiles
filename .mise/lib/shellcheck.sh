@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-#MISE description="Shellcheck the given scripts, rendering templates first"
-#MISE quiet=true
+# hk shellcheck step and lint:sh: shellcheck the given scripts, rendering templates first.
 set -euo pipefail
 
-# Not git: `hk test` runs this from a sandbox.
-root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
-# shellcheck source=../../lib/render.sh
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+# shellcheck source=render.sh
 source "$root/.mise/lib/render.sh"
 status=0
+plain=()
 for f in "$@"; do
 	if [[ "$f" == *.tmpl ]]; then
 		# Piped, never written to disk: a rendered template may hold a secret,
@@ -18,7 +17,12 @@ for f in "$@"; do
 			status=1
 		fi
 	else
-		shellcheck --severity=warning -f gcc "$f" >&2 || status=1
+		plain+=("$f")
 	fi
 done
+# One shellcheck per core, a few files each: one at a time took most of `mise run lint`.
+if ((${#plain[@]})); then
+	printf '%s\0' "${plain[@]}" |
+		xargs -0 -n 8 -P "$(nproc)" shellcheck --severity=warning -f gcc >&2 || status=1
+fi
 exit "$status"

@@ -1,9 +1,8 @@
-// The only list of checks: git hooks, Claude's edit and Stop hooks, `mise run lint` and
-// `mise run format` all run it. How to add a step: .claude/rules/mise-hk.md. Every command
-// declares its effect, or `hk --safe` refuses the whole run. Logic lives in .mise/tasks/lint/.
+// The hook checks: git hooks and Claude's edit and Stop hooks. `mise run lint` and `format` do
+// not use this file, they call the tools themselves (.mise/config.toml). How to add a check:
+// .claude/rules/mise-hk.md. Every command declares its effect, or `hk --safe` refuses the whole
+// run. Logic shared with mise lives in scripts under .mise/.
 amends "hk:/Config.pkl"
-
-import ".mise/hk-tests.pkl" as samples
 
 min_hk_version = "2.19.0"
 
@@ -11,8 +10,9 @@ fail_fast = false
 
 local const excluded = List("_ai/**", ".claude/worktrees/**")
 
-// Absolute: `hk test` runs each step inside a sandbox directory.
 local const lint = "{{root}}/.mise/tasks/lint"
+
+local const lib = "{{root}}/.mise/lib"
 
 // Never rewritten: a changed byte under .chezmoiscripts/ or a partial re-runs scripts on
 // every machine, templates are not their target language, and symlink_* holds a path.
@@ -39,7 +39,7 @@ local function formatter(checkCmd: String, fixCmd: String): Step = new Step {
 }
 
 local shellScripts = new Step {
-  check = new CommandSpec { command = "\(lint)/shellcheck.sh {{files}}"; effect = "read" }
+  check = new CommandSpec { command = "\(lib)/shellcheck.sh {{files}}"; effect = "read" }
   batch = true
 }
 
@@ -55,7 +55,7 @@ local themeFiles =
     "private_dot_config/quickshell/**",
   )
 
-// Rewrite as well as check: `mise run format` runs their `fix`, everything else their `check`.
+// Rewrite as well as check: `hk fix` runs their `fix`, the hooks their `check`.
 local formatters = new Mapping<String, Step> {
   ["shfmt"] = (formatter("shfmt -d {{files}}", "shfmt -w {{files}}")) {
     match_any =
@@ -65,7 +65,7 @@ local formatters = new Mapping<String, Step> {
       )
     batch = true
   }
-  ["ruff"] = (formatter("\(lint)/ruff.sh {{files}}", "\(lint)/ruff.sh --fix {{files}}")) {
+  ["ruff"] = (formatter("\(lib)/ruff.sh {{files}}", "\(lib)/ruff.sh --fix {{files}}")) {
     glob = List("**/*.py")
   }
   ["taplo"] = (formatter("taplo fmt --check {{files}}", "taplo fmt {{files}}")) {
@@ -90,7 +90,7 @@ local formatters = new Mapping<String, Step> {
       )
   }
   ["qmlformat"] =
-    (formatter("\(lint)/qmlformat.sh {{files}}", "/usr/lib/qt6/bin/qmlformat --inplace {{files}}")) {
+    (formatter("\(lib)/qmlformat.sh {{files}}", "/usr/lib/qt6/bin/qmlformat --inplace {{files}}")) {
       glob = List("private_dot_config/quickshell/**/*.qml")
     }
   // Markdown is left alone: two trailing spaces are a line break there.
@@ -140,8 +140,8 @@ local perFile = new Mapping<String, Step> {
     exclude = excluded
   }
   // Ciphertext is mostly binary, which a step skips unless it says otherwise.
-  ["age-header"] = (on(List("**/*.age"), "\(lint)/age-header.sh {{files}}")) { allow_binary = true }
-  ["shebang"] = on(List("**/executable_*"), "\(lint)/shebang.sh {{files}}")
+  ["age-header"] = (on(List("**/*.age"), "\(lib)/age-header.sh {{files}}")) { allow_binary = true }
+  ["shebang"] = on(List("**/executable_*"), "\(lib)/shebang.sh {{files}}")
   ["zsh"] =
     on(
       List(
@@ -181,14 +181,14 @@ local perFile = new Mapping<String, Step> {
     )
   ["merge-conflict"] = (run("hk util check-merge-conflict --assume-in-merge {{files}}")) { types = List("text") }
   ["case-conflict"] = run("hk util check-case-conflict {{files}}")
-  ["hk-validate"] = on(List("hk.pkl", ".mise/hk-tests.pkl"), "hk validate")
+  ["hk-validate"] = on(List("hk.pkl"), "hk validate")
 }
 
 // Judge the whole tree. On a commit they always run: a glob would miss a deleted file
 // that is still referenced, or a renamed data key that breaks an unstaged template.
 local treeWide = new Mapping<String, Step> {
   ["templates"] = run("\(lint)/templates.sh")
-  ["lua-tmpl"] = run("\(lint)/lua-tmpl.sh")
+  ["lua-tmpl"] = run("\(lib)/lua-tmpl.sh")
   ["qml"] = run("\(lint)/qml.sh")
   ["theme-contrast"] = run("\(lint)/theme-contrast.py")
   ["theme-hex"] = run("\(lint)/theme-hex.sh")
@@ -204,16 +204,11 @@ local treeWideOnChange = new Mapping<String, Step> {
       "\(lint)/templates.sh {{files}}",
     )
   ["lua-tmpl"] =
-    on(List("private_dot_config/hypr/**/*.lua.tmpl") + chezmoiInputs, "\(lint)/lua-tmpl.sh {{files}}")
+    on(List("private_dot_config/hypr/**/*.lua.tmpl") + chezmoiInputs, "\(lib)/lua-tmpl.sh {{files}}")
   ["qml"] = on(qmlTree + chezmoiInputs, "\(lint)/qml.sh")
   ["theme-contrast"] = on(themeFiles, "\(lint)/theme-contrast.py")
   ["theme-hex"] = on(themeFiles, "\(lint)/theme-hex.sh")
   ["private-prefix"] = run("\(lint)/private-prefix.sh")
-  // Resolves modules from the deployed ~/.config/hypr, so a module not applied yet
-  // fails with nothing an agent can do: `mise run lint` only.
-  ["hypr-lua"] = (on(List("private_dot_config/hypr/**"), "mise run lint:hypr-lua")) {
-    profiles = List("full")
-  }
 }
 
 hooks {
@@ -239,10 +234,7 @@ hooks {
   ["check"] {
     stash = "none"
     steps {
-      // `hk test` samples ride on this hook's steps.
-      for (name, step in perFile) {
-        [name] = (step) { tests = samples.cases.getOrNull(name) ?? new Mapping {} }
-      }
+      ...perFile
       ...treeWideOnChange
     }
   }

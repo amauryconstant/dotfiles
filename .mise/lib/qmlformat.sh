@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Report QML files qmlformat would change"
-#MISE quiet=true
+# hk qmlformat step: report QML files qmlformat would change.
 set -euo pipefail
 
 # The Qt6 tool: the qmlformat on $PATH is Qt5's and passes everything.

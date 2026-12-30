@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Every *.age file starts with an age header (catches plaintext saved as .age)"
-#MISE quiet=true
+# hk age-header step: every *.age file starts with an age header (plaintext saved as .age).
 set -euo pipefail
 
 # Reads the first line only and prints the path, never the content.

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="ruff lint and format check of the given Python files; --fix rewrites them"
-#MISE quiet=true
+# hk ruff step: lint and format check of the given Python files; --fix rewrites them.
 set -euo pipefail
 
 # --no-cache: a .ruff_cache would be one more tree for chezmoi to walk.

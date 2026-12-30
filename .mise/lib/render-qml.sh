@@ -19,7 +19,7 @@ render_qml_tree() {
 		*.tmpl) chezmoi_retry execute-template --source "$worktree_root" --file "$file" >"$dest" ;;
 		*) cp "$file" "$dest" ;;
 		esac
-	done < <(git ls-files -- "$src/*.qml" "$src/*.qml.tmpl" "$src/*qmldir")
+	done < <(git ls-files --cached --others --exclude-standard -- "$src/*.qml" "$src/*.qml.tmpl" "$src/*qmldir")
 }
 
 # neutralise_qml_singletons <cfg-dir>: patch a RENDERED copy so a second shell can run

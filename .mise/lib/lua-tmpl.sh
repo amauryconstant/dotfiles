@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="stylua --check rendered Hyprland Lua templates (all, or the given ones)"
-#MISE quiet=true
+# hk lua-tmpl step: stylua --check rendered Hyprland Lua templates (all, or the given ones).
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -21,6 +20,6 @@ fi
 status=0
 for f in "${files[@]}"; do
 	[[ "$f" == private_dot_config/hypr/*.lua.tmpl && -f "$f" ]] || continue
-	.mise/tasks/lint/lua-tmpl-file.sh "$f" || status=1
+	.mise/lib/lua-tmpl-file.sh "$f" || status=1
 done
 exit "$status"

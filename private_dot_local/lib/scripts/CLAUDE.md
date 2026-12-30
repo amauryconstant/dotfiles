@@ -544,7 +544,7 @@ shellcheck path/to/script.sh
 chezmoi execute-template < script.sh.tmpl | shellcheck -
 
 # Check all scripts (via mise)
-mise run lint
+mise run lint:sh
 
 # Check chosen files the way the hook does
 hk check --safe path/to/script

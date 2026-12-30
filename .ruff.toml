@@ -1,0 +1,13 @@
+# Never rewritten: vendored sources, nested checkouts, and chezmoi generators, scripts and
+# partials (a changed byte re-runs scripts on every machine). Markdown: ruff would rewrite
+# the code blocks in docs.
+extend-exclude = [
+  "_ai",
+  ".claude/worktrees",
+  ".chezmoiscripts",
+  ".chezmoitemplates",
+  ".patches",
+  "modify_*",
+  "symlink_*",
+  "*.md",
+]

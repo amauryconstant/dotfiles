@@ -6,13 +6,13 @@ set -euo pipefail
 # Every check here exists because qmllint passes the defect and the failure at
 # runtime is silent or lands at the wrong file. Each cites the rule it enforces.
 # Takes optional file arguments (the Claude edit hook passes one); with none it
-# checks every tracked QML source.
+# checks every QML source.
 src="private_dot_config/quickshell"
 
 if [[ $# -gt 0 ]]; then
 	files=("$@")
 else
-	mapfile -t files < <(git ls-files -- "$src/*.qml" "$src/*.qml.tmpl")
+	mapfile -t files < <(git ls-files --cached --others --exclude-standard -- "$src/*.qml" "$src/*.qml.tmpl")
 fi
 [[ ${#files[@]} -gt 0 ]] || exit 0
 

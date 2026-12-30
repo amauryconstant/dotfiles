@@ -1,0 +1,38 @@
+# Only tells shfmt what to skip when it walks the tree (mise run format:sh). No style keys:
+# other formatters and editors read this file too.
+root = true
+
+# Vendored, or a changed byte re-runs scripts on every machine, or not shell until rendered.
+[_ai/**]
+ignore = true
+
+[.claude/worktrees/**]
+ignore = true
+
+[.chezmoiscripts/**]
+ignore = true
+
+[.chezmoitemplates/**]
+ignore = true
+
+[.patches/**]
+ignore = true
+
+[*.tmpl]
+ignore = true
+
+[modify_*]
+ignore = true
+
+[symlink_*]
+ignore = true
+
+# shfmt would reformat zsh as if it were shell.
+[*.zsh]
+ignore = true
+
+[dot_zshenv]
+ignore = true
+
+[private_dot_config/zsh/**]
+ignore = true
